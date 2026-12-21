@@ -226,6 +226,14 @@ PROPS.push(
   { id: 'lantern', name: 'Lantern', w: 80, h: 140, draw(c, t) {
     rect(c, -28, -12, 56, 12, '#4a4f58', 4); rect(c, -24, -100, 48, 90, 'rgba(255,240,170,.55)', 10); ell(c, 0, -44, 9 + Math.sin((t || 0) * 9) * 1.5, 16, '#ffb703', 3); rect(c, -28, -112, 56, 12, '#4a4f58', 4); c.beginPath(); c.arc(0, -120, 16, Math.PI, 0); c.lineWidth = 5; c.strokeStyle = INK; c.stroke();
   } },
+  { id: 'torch', name: 'Torch (hand light)', w: 70, h: 90, draw(c, t) {
+    c.save(); c.globalAlpha = .22; c.beginPath(); c.moveTo(6, -62); c.lineTo(170, -120); c.lineTo(170, 10); c.closePath(); c.fillStyle = '#fff3a0'; c.fill(); c.restore();
+    rect(c, -9, -50, 18, 50, '#3d4450', 4); rect(c, -14, -70, 28, 22, '#2b3038', 5); ell(c, 4, -64, 8, 9, '#fff3a0', 2);
+  } },
+  { id: 'lathi', name: 'Lathi (stick)', w: 40, h: 240, draw(c) {
+    c.beginPath(); c.moveTo(0, 0); c.lineTo(0, -220); c.lineWidth = 11; c.lineCap = 'round'; c.strokeStyle = INK; c.stroke(); c.lineWidth = 7; c.strokeStyle = '#a56a3a'; c.stroke();
+    rect(c, -7, -90, 14, 6, '#6e4322', 2); rect(c, -7, -160, 14, 6, '#6e4322', 2);
+  } },
   { id: 'umbrella', name: 'Umbrella', w: 200, h: 200, draw(c) {
     c.beginPath(); c.moveTo(-92, -100); c.quadraticCurveTo(0, -250, 92, -100); c.quadraticCurveTo(62, -116, 46, -100); c.quadraticCurveTo(20, -116, 0, -100); c.quadraticCurveTo(-20, -116, -46, -100); c.quadraticCurveTo(-62, -116, -92, -100); c.closePath(); P(c, '#ef476f');
     c.beginPath(); c.moveTo(0, -100); c.lineTo(0, -12); c.quadraticCurveTo(0, 2, -16, 0); c.lineWidth = 7; c.strokeStyle = INK; c.stroke();

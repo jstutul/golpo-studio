@@ -1080,6 +1080,36 @@ BPAIRS.push(
   );
 })();
 
+/* ---- horror & held-item actions ---- */
+(function () {
+  const TAU = Math.PI * 2, sin = x => Math.sin(x * TAU), cos = x => Math.cos(x * TAU);
+  const walk = (t, d, amp) => { const s = sin(t / d), c = cos(t / d); return { tn: s * amp, kn: Math.max(0, -c) * amp * 1.3, tf: -s * amp, kf: Math.max(0, c) * amp * 1.3 }; };
+  BACTS_ADD(
+    { id: 'torchwalk', name: 'Walk with a torch', grp: 'Horror', dur: .9, loop: true,
+      props: [{ key: 'torch', attach: 'hn', x: 6, y: 0, rot: 78, s: .8, layer: 'front' }],
+      fn(t) { return { an: 82, ak: 14, fn: 5 - sin(t / .9) * 24, fk: 18, ...walk(t, .9, 22), y: -Math.abs(cos(t / .9)) * 2, lean: 4 }; } },
+    { id: 'lanternwalk', name: 'Walk with a lantern', grp: 'Horror', dur: 1, loop: true,
+      props: [{ key: 'lantern', attach: 'hn', x: 10, y: 74, s: .7, layer: 'front' }],
+      fn(t) { return { an: 22, ak: 30, fn: 5 - sin(t) * 22, fk: 18, ...walk(t, 1, 20), y: -Math.abs(cos(t)) * 2, lean: 6 }; } },
+    { id: 'lathiwalk', name: 'Walk with a lathi', grp: 'Horror', dur: 1, loop: true,
+      props: [{ key: 'lathi', attach: 'hn', x: 12, y: 0, rot: 14, s: .7, layer: 'front' }],
+      fn(t) { return { an: 30, ak: 28, fn: 5 - sin(t) * 22, fk: 18, ...walk(t, 1, 22), y: -Math.abs(cos(t)) * 2, lean: 2 }; } },
+    { id: 'scared', name: 'Shake with fear', grp: 'Horror', dur: .5, loop: true,
+      fn(t) { const j = sin(t / .125) * 1.6; return { an: 118 + j * 2, ak: 128, fn: 112 - j * 2, fk: 132, tn: 16, kn: 22 + Math.abs(j) * 4, tf: -10, kf: 24, lean: -9 + j, x: j * 1.5, y: 6 }; } },
+    { id: 'creep', name: 'Tip-toe sneak', grp: 'Horror', dur: 1.3, loop: true,
+      fn(t) { const s = sin(t / 1.3), c = cos(t / 1.3); return { an: 36 + s * 6, ak: 60, fn: 20 - s * 6, fk: 60, tn: s * 16, kn: Math.max(0, -c) * 40, tf: -s * 16, kf: Math.max(0, c) * 40, lean: 12, y: 5 }; } },
+    { id: 'floatghost', name: 'Bhoot floating (arms out)', grp: 'Horror', dur: 2.4, loop: true,
+      fn(t) { const b = sin(t / 2.4); return { an: 88 + b * 4, ak: 2, fn: 84 - b * 4, fk: 2, tn: 5, kn: 4, tf: 3, kf: 3, lean: 10, y: -34 + b * 8 }; } },
+    { id: 'jinnpower', name: 'Jinn power (hover, arms out)', grp: 'Horror', dur: 2.2, loop: true,
+      fn(t) { const b = sin(t / 2.2), p = sin(t / .55); return { an: 94 + p * 5, ak: 4, fn: 88 - p * 5, fk: 4, tn: 4, kn: 2, tf: -4, kf: 2, lean: -7, y: -46 + b * 10 }; } },
+    { id: 'tantrik', name: 'Tantrik chanting (skull in hand)', grp: 'Horror', dur: 2.4, loop: true,
+      props: [{ key: 'skull', attach: 'hn', x: 8, y: 6, s: .55, layer: 'front' }],
+      fn(t) { const b = sin(t / 2.4), q = sin(t / 1.2); return { an: 118 + b * 10, ak: 52, fn: 140 - b * 12, fk: 25 + q * 10, tn: 14, kn: 16, tf: -12, kf: 18, lean: -4 + q * 4, y: 4 }; } },
+    { id: 'pointscary', name: 'Point and shout', grp: 'Horror', dur: 1.2, loop: true,
+      fn(t) { const p = Math.max(0, sin(t / 1.2 + .1)); return { an: 98 + p * 6, ak: 4, fn: 14, fk: 24, tn: 10, kn: 6, tf: -10, kf: 6, lean: 8 + p * 4, x: p * 2 }; } }
+  );
+})();
+
 /* ================================================================
    BACKGROUNDS  (scene backgrounds)
    ----------------------------------------------------------------
@@ -1520,6 +1550,14 @@ PROPS.push(
   } },
   { id: 'lantern', name: 'Lantern', w: 80, h: 140, draw(c, t) {
     rect(c, -28, -12, 56, 12, '#4a4f58', 4); rect(c, -24, -100, 48, 90, 'rgba(255,240,170,.55)', 10); ell(c, 0, -44, 9 + Math.sin((t || 0) * 9) * 1.5, 16, '#ffb703', 3); rect(c, -28, -112, 56, 12, '#4a4f58', 4); c.beginPath(); c.arc(0, -120, 16, Math.PI, 0); c.lineWidth = 5; c.strokeStyle = INK; c.stroke();
+  } },
+  { id: 'torch', name: 'Torch (hand light)', w: 70, h: 90, draw(c, t) {
+    c.save(); c.globalAlpha = .22; c.beginPath(); c.moveTo(6, -62); c.lineTo(170, -120); c.lineTo(170, 10); c.closePath(); c.fillStyle = '#fff3a0'; c.fill(); c.restore();
+    rect(c, -9, -50, 18, 50, '#3d4450', 4); rect(c, -14, -70, 28, 22, '#2b3038', 5); ell(c, 4, -64, 8, 9, '#fff3a0', 2);
+  } },
+  { id: 'lathi', name: 'Lathi (stick)', w: 40, h: 240, draw(c) {
+    c.beginPath(); c.moveTo(0, 0); c.lineTo(0, -220); c.lineWidth = 11; c.lineCap = 'round'; c.strokeStyle = INK; c.stroke(); c.lineWidth = 7; c.strokeStyle = '#a56a3a'; c.stroke();
+    rect(c, -7, -90, 14, 6, '#6e4322', 2); rect(c, -7, -160, 14, 6, '#6e4322', 2);
   } },
   { id: 'umbrella', name: 'Umbrella', w: 200, h: 200, draw(c) {
     c.beginPath(); c.moveTo(-92, -100); c.quadraticCurveTo(0, -250, 92, -100); c.quadraticCurveTo(62, -116, 46, -100); c.quadraticCurveTo(20, -116, 0, -100); c.quadraticCurveTo(-20, -116, -46, -100); c.quadraticCurveTo(-62, -116, -92, -100); c.closePath(); P(c, '#ef476f');

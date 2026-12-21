@@ -23,3 +23,9 @@ SCENE দৌড় | bg=street trans=fade dur=6 fadeout
 CHAR rahim=Rahim x=-150
 @rahim pose act_run
 @rahim move 1450
+SCENE রাতের কবরস্থান | bg=graveyard trans=fade dur=7 fx=fog
+CHAR rahim=Rahim x=-150
+CHAR tantrik=Tantrik x=1000 flip
+@rahim pose act_torchwalk
+@rahim move 520
+@tantrik pose act_tantrik
