@@ -1,0 +1,13 @@
+TITLE সাইকেল আর মোটরবাইক
+// A cyclist and a motorbike rider crossing the screen. Paste into Story -> Write script.
+SCENE সাইকেলে স্কুলে | bg=street dur=9 fadein
+PROP sun=sun x=1100 y=170
+PROP cl=cloud x=300 y=150
+PROP bike=cyclist x=-160
+TEXT "সাইকেলে স্কুলে" size=64 y=100 color=#ffd23f at=0.2
+SFX bell
+@bike move 1450 with
+SCENE মোটরবাইকের গতি | bg=street trans=fade dur=7
+PROP bike=bikerider x=-180
+SFX whoosh
+@bike move 1500

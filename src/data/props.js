@@ -663,3 +663,48 @@ PROPS.push(
     c.beginPath(); c.moveTo(-8, -180); c.lineTo(-30, 0); c.moveTo(14, -180); c.lineTo(-8, 0); c.lineWidth = 4; c.strokeStyle = INK; c.stroke(); [-150, -110, -70, -30].forEach(y => { c.beginPath(); c.moveTo(-10 - (y + 180) * -.14 * -1, y); c.lineTo(12 - (y + 180) * -.14 * -1, y); c.stroke(); });
   } }
 );
+
+/* ---- Riders (face right; wheels spin and legs pedal with the scene time) ---- */
+PROPS.push(
+  { id: 'cyclist', name: 'Cyclist (boy on bicycle)', w: 200, h: 200, draw(c, t) {
+    const a = (t || 0) * 7, hip = [-20, -100], sh = [10, -152], bar = [42, -92];
+    const ped = k => [8 + Math.cos(a + k * Math.PI) * 20, -36 + Math.sin(a + k * Math.PI) * 20];
+    const leg = (k, pc, sc) => { const f = ped(k), kn = ik2(hip[0], hip[1], f[0], f[1], 54, 54, 1); limb2(c, hip, kn, f, 15, pc); c.beginPath(); rr(c, f[0] - 6, f[1] - 4, 24, 9, 4); P(c, sc, 3); };
+    leg(1, '#1f2430', '#222');
+    wheel(c, -60, -36, 36, -a * 1.2); wheel(c, 60, -36, 36, -a * 1.2);
+    c.lineCap = 'round'; c.strokeStyle = INK; c.lineWidth = 7; c.beginPath(); c.moveTo(-60, -36); c.lineTo(-14, -76); c.lineTo(36, -76); c.lineTo(60, -36); c.moveTo(-14, -76); c.lineTo(8, -36); c.lineTo(-60, -36); c.moveTo(36, -76); c.lineTo(42, -96); c.moveTo(34, -96); c.lineTo(54, -96); c.stroke();
+    c.strokeStyle = '#e8453c'; c.lineWidth = 4; c.beginPath(); c.moveTo(-60, -36); c.lineTo(-14, -76); c.lineTo(36, -76); c.lineTo(60, -36); c.stroke(); c.lineCap = 'butt';
+    c.beginPath(); rr(c, -34, -92, 26, 9, 4); P(c, '#2b2f3a', 3);
+    leg(0, '#2b3350', '#222');
+    c.beginPath(); c.moveTo(hip[0] - 14, hip[1] + 4); c.lineTo(hip[0] + 12, hip[1] + 6); c.lineTo(sh[0] + 16, sh[1] + 6); c.lineTo(sh[0] - 12, sh[1] - 2); c.closePath(); P(c, '#3f7fd9', 4);
+    limb2(c, [sh[0] + 4, sh[1] + 8], [(sh[0] + bar[0]) / 2 + 4, -118], bar, 12, '#3f7fd9');
+    c.beginPath(); c.arc(bar[0], bar[1], 7, 0, 7); P(c, '#d89b6c', 3);
+    c.beginPath(); c.moveTo(sh[0] - 2, sh[1]); c.lineTo(sh[0] + 14, sh[1] - 12); c.lineWidth = 12; c.strokeStyle = INK; c.stroke();
+    ell(c, sh[0] + 22, sh[1] - 34, 25, 27, '#d89b6c', 4);
+    c.beginPath(); c.ellipse(sh[0] + 16, sh[1] - 44, 26, 20, -.25, Math.PI, 0); P(c, '#16100c', 4);
+    ell(c, sh[0] + 33, sh[1] - 34, 4, 5, '#fff', 2); c.fillStyle = INK; c.beginPath(); c.arc(sh[0] + 35, sh[1] - 34, 2.4, 0, 7); c.fill();
+    c.beginPath(); c.arc(sh[0] + 30, sh[1] - 22, 9, .15, 1.4); c.lineWidth = 3; c.strokeStyle = INK; c.stroke();
+  } },
+  { id: 'bikerider', name: 'Motorbike rider', w: 230, h: 210, draw(c, t) {
+    const a = (t || 0) * 14, sh = (Math.sin((t || 0) * 38) * 1.2), seat = [-20, -102];
+    c.save(); c.translate(0, sh);
+    wheel(c, -74, -34, 34, -a); wheel(c, 74, -34, 34, -a);
+    c.lineCap = 'round'; c.strokeStyle = INK; c.lineWidth = 9; c.beginPath(); c.moveTo(74, -34); c.lineTo(52, -98); c.lineTo(66, -110); c.stroke(); c.lineCap = 'butt';
+    c.beginPath(); c.moveTo(-74, -34); c.lineTo(-30, -66); c.lineTo(30, -56); c.lineTo(60, -34); c.lineWidth = 8; c.strokeStyle = INK; c.stroke();
+    c.beginPath(); c.moveTo(-90, -70); c.lineTo(-34, -92); c.lineTo(-30, -66); c.lineTo(-84, -52); c.closePath(); P(c, '#b3261e', 4);
+    c.beginPath(); c.moveTo(-26, -84); c.quadraticCurveTo(10, -122, 54, -104); c.lineTo(56, -76); c.lineTo(-22, -64); c.closePath(); P(c, '#d92f2f', 4);
+    c.beginPath(); rr(c, -44, -102, 52, 13, 6); P(c, '#2b2f3a', 3);
+    c.beginPath(); rr(c, -10, -66, 52, 32, 8); P(c, '#6b7280', 4);
+    c.beginPath(); rr(c, -112, -50, 52, 9, 4); P(c, '#9aa1ab', 3);
+    c.beginPath(); c.moveTo(60, -118); c.lineTo(86, -108); c.lineTo(80, -94); c.lineTo(62, -98); c.closePath(); P(c, '#fff3b0', 3);
+    const foot = [18, -42], kn = ik2(seat[0], seat[1] + 2, foot[0], foot[1], 54, 52, 1);
+    limb2(c, [seat[0], seat[1] + 2], kn, foot, 17, '#2b3350'); c.beginPath(); rr(c, foot[0] - 8, foot[1] - 5, 26, 11, 5); P(c, '#222', 3);
+    c.beginPath(); c.moveTo(seat[0] - 14, seat[1] + 2); c.lineTo(seat[0] + 14, seat[1] + 4); c.lineTo(seat[0] + 22, seat[1] - 52); c.lineTo(seat[0] - 8, seat[1] - 56); c.closePath(); P(c, '#f2c14e', 4);
+    const s2 = [seat[0] + 8, seat[1] - 46], bar = [66, -110], el = ik2(s2[0], s2[1], bar[0], bar[1], 40, 40, -1);
+    limb2(c, s2, el, bar, 12, '#f2c14e'); c.beginPath(); c.arc(bar[0], bar[1], 7, 0, 7); P(c, '#d89b6c', 3);
+    ell(c, seat[0] + 14, seat[1] - 86, 24, 26, '#d89b6c', 4);
+    c.beginPath(); c.ellipse(seat[0] + 12, seat[1] - 92, 30, 28, 0, Math.PI * .95, Math.PI * 2.05); c.lineTo(seat[0] + 36, seat[1] - 78); c.lineTo(seat[0] - 14, seat[1] - 74); c.closePath(); P(c, '#d92f2f', 4);
+    c.beginPath(); rr(c, seat[0] + 22, seat[1] - 98, 20, 11, 5); P(c, '#9ad4f0', 3);
+    c.restore();
+  } }
+);

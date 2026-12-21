@@ -66,3 +66,6 @@ Files in `src/js/` run in file-name order. A new .js file needs `node build.js` 
 ## Paste story (from any AI tool)
 Story -> "Paste story" tab. Paste text with `Name: dialogue` lines, `Scene 2: place` or `---` for new scenes; other lines become captions. A cast list appears: pick any character, prop, animal or ghost for each speaker and the whole story uses it. Backgrounds are guessed from words (শ্মশান, রাত, বাজার, ...) and can be changed per scene. Code: `src/js/09f-paste.js` (keyword lists at the top).
 The Paste story tab also reads stories written as prose (`রহিম বলল, "..."`, `সে বলল, "..."`, a quote on its own line after `জলপরী মিষ্টি হেসে বলল,`). Speech verbs and skip-words are listed at the top of `src/js/09f-paste.js` (`PL_SPEECH`, `PL_STOP`). `দৃশ্য ১: ...` lines and short heading lines start new scenes.
+
+## Riders
+`cyclist` (boy on a bicycle) and `bikerider` (motorbike) are props in `src/data/props.js`. Wheels spin and legs pedal with the scene time. Move them with `@bike move 1450` (see `stories/bike-chalok.txt`).

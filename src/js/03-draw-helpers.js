@@ -42,3 +42,11 @@ function curve(c, pts, w, col) {
 /* win(ctx, x, y, w, h, lit): window (lit = warm light inside) */
 function win(c, x, y, w, h, lit) { c.beginPath(); c.rect(x, y, w, h); P(c, lit ? '#ffe28a' : '#9fd3ee', 3); c.beginPath(); c.moveTo(x + w / 2, y); c.lineTo(x + w / 2, y + h); c.moveTo(x, y + h / 2); c.lineTo(x + w, y + h / 2); c.lineWidth = 2.5; c.strokeStyle = INK; c.stroke(); }
 function door(c, x, y, w, h, col) { c.beginPath(); rr(c, x, y, w, h, 3); P(c, col || '#8a5a3a', 3.5); c.beginPath(); c.arc(x + w - 8, y + h / 2, 2.6, 0, 7); c.fillStyle = '#f2c14e'; c.fill(); }
+
+/* two-bone leg/arm: returns the middle joint (bends towards +x when dir = 1) */
+function ik2(x1, y1, x2, y2, l1, l2, dir) {
+  let dx = x2 - x1, dy = y2 - y1, d = Math.min(Math.hypot(dx, dy), l1 + l2 - .5), a = Math.atan2(dy, dx);
+  const k = Math.acos(Math.max(-1, Math.min(1, (l1 * l1 + d * d - l2 * l2) / (2 * l1 * d))));
+  return [x1 + Math.cos(a + (dir || 1) * k) * l1, y1 + Math.sin(a + (dir || 1) * k) * l1];
+}
+function limb2(c, p, q, r, w, col, edge) { c.lineCap = 'round'; c.lineJoin = 'round'; c.strokeStyle = INK; c.lineWidth = w + 5; c.beginPath(); c.moveTo(p[0], p[1]); c.lineTo(q[0], q[1]); c.lineTo(r[0], r[1]); c.stroke(); c.strokeStyle = col; c.lineWidth = w; c.stroke(); c.lineCap = 'butt'; }
