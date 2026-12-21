@@ -16,3 +16,10 @@ CHAR karim=Karim x=-150
 SCENE নাচ | bg=street trans=fade dur=5 fadeout
 CHAR rina=Rina x=640
 @rina pose act_dance
+SCENE সামনে থেকে নাচ | bg=village trans=fade dur=5
+CHAR mina=Mina x=420
+@mina pose act_dance_f
+SCENE দৌড় | bg=street trans=fade dur=6 fadeout
+CHAR rahim=Rahim x=-150
+@rahim pose act_run
+@rahim move 1450

@@ -119,8 +119,8 @@ function objHTML(o) {
   <p class="hint" id="kmsg" style="margin:0"></p></div>`;
   if (o.kind === 'char') {
     h += `<div class="sec"><h3>Face from here on</h3><div class="chips">${Object.entries(EXPRS).map(([k, v]) => `<button class="chip ${st.expr === k ? 'on' : ''}" data-st="expr" data-v="${k}">${v}</button>`).join('')}</div></div>
-    <div class="sec"><h3>Pose from here on</h3><div class="chips">${Object.entries(POSES).map(([k, v]) => `<button class="chip ${st.pose === k ? 'on' : ''}" data-st="pose" data-v="${k}">${v}</button>`).join('')}</div>
-    <div class="row" style="margin-top:8px"><button class="btn sm" data-oa="edit">Edit look</button><label class="row hint" style="gap:5px"><input type="checkbox" data-f="autoFace" ${o.autoFace ? 'checked' : ''}> turn to face the way it walks</label></div></div>`;
+    <div class="sec"><h3>Pose from here on</h3><div class="chips">${Object.entries(POSES).filter(([k]) => !k.startsWith('act_')).map(([k, v]) => `<button class="chip ${st.pose === k ? 'on' : ''}" data-st="pose" data-v="${k}">${v}</button>`).join('')}</div>
+    <div class="row" style="margin-top:8px"><button class="btn sm" data-oa="edit">Edit look</button><label class="row hint" style="gap:5px"><input type="checkbox" data-f="autoFace" ${o.autoFace ? 'checked' : ''}> turn to face the way it walks</label></div></div>` + actionSections(o, st);
   }
   if (o.kind === 'text') {
     const t = o.text;
@@ -200,6 +200,8 @@ insp.addEventListener('click', e => {
   }
   if (d.fx) { commit(); sc.fx = sc.fx || {}; sc.fx[d.fx] = !sc.fx[d.fx]; refreshSel(); markDirty(); return; }
   if (d.ac) { applyAction(d.ac); return; }
+  if (d.pair && o) { applyPair(d.pair, o); return; }
+  if (d.am) { if (typeof actionMaker === 'function') actionMaker(); return; }
   if (d.st && o) { commit(); setState(o, S.t, { [d.st]: d.v }); refreshSel(); markDirty(); return; }
   if (d.ca) { clipAction(d.ca); return; }
   if (d.d) { dialogueAction(d.d); return; }
@@ -228,3 +230,29 @@ function clipAction(a) {
   if (a === 'play') { if (c.type === 'sfx') { previewSfx(c.sfx); return; } seekScene(c.start); play(); setTimeout(() => { if (S.playing && gTime() > sceneStart(S.si) + c.start + c.dur) stopPlay(); }, (c.dur + .2) * 1000); }
 }
 
+
+
+/* ---- Moving actions (own list, not mixed with the pose chips) + two-character actions ---- */
+function actionSections(o, st) {
+  const list = BACTS.filter(a => !a.pair), groups = {};
+  list.forEach(a => (groups[a.grp || 'My actions'] = groups[a.grp || 'My actions'] || []).push(a));
+  const chip = a => `<button class="chip ${st.pose === 'act_' + a.id ? 'on' : ''}" data-st="pose" data-v="act_${a.id}">${esc(a.name)}</button>`;
+  let h = `<div class="sec"><h3>Moving actions</h3>` + Object.entries(groups).map(([g, arr]) => `<div class="hint" style="margin:6px 0 3px">${esc(g)}</div><div class="chips">${arr.map(chip).join('')}</div>`).join('') +
+    `<div class="row" style="margin-top:8px"><button class="btn sm" data-am="1">Make your own action</button></div></div>`;
+  const others = scene().objs.filter(x => x.kind === 'char' && x !== o);
+  h += `<div class="sec"><h3>Do it together with another character</h3>` + (others.length
+    ? `<div class="row"><select id="pairWith" aria-label="Partner">${others.map(x => `<option value="${x.id}">${esc(x.name)}</option>`).join('')}</select></div><div class="chips" style="margin-top:6px">${BPAIRS.map(p => `<button class="chip" data-pair="${p.id}">${esc(p.name)}</button>`).join('')}</div><p class="hint">${esc(o.name)} faces right, the partner is placed next to them.</p>`
+    : `<p class="hint">Add a second character to the scene first.</p>`) + `</div>`;
+  return h;
+}
+function applyPair(pid, o) {
+  const pr = BPAIRS.find(p => p.id === pid), sel = document.getElementById('pairWith'); if (!pr || !sel) return;
+  const b = scene().objs.find(x => x.id === sel.value); if (!b) return;
+  commit();
+  const ea = evalObj(o, S.t);
+  setState(o, S.t, { pose: 'act_' + pr.a });
+  setState(b, S.t, { pose: 'act_' + pr.b });
+  o.autoFace = false; b.autoFace = false; o.flip = false; b.flip = !pr.same;
+  setKey(b, S.t, { x: ea.x + pr.gap, y: ea.y });
+  refreshSel(); markDirty();
+}

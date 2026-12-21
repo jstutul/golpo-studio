@@ -71,9 +71,11 @@ The Paste story tab also reads stories written as prose (`রহিম বলল
 `cyclist` (boy on a bicycle) and `bikerider` (motorbike) are props in `src/data/props.js`. Wheels spin and legs pedal with the scene time. Move them with `@bike move 1450` (see `stories/bike-chalok.txt`).
 
 ## Actions (moving poses) and the Action maker
-- An action is a pose that moves, e.g. ride a bicycle, kick a football, walk with an umbrella. Every action appears under **Pose from here on** for any character, so you build it once and give it to anyone.
-- Built-in actions live in `src/data/actions.js` (`act_cycle, act_moto, act_kick, act_umbrella, act_bagwalk, act_phone, act_tea, act_dance`).
-- **Action maker** (top bar): choose key poses (arms, legs, lean, body position), add things like a ball, bike or umbrella (held in a hand or placed, can move), preview it, then **Save action**. Saved actions are kept in your browser and inside every project that uses them.
+- An action is a pose that moves (ride a bicycle, kick a football, walk with an umbrella ...). Actions have their **own list** in the inspector (**Moving actions**, grouped: Move, Sports, Everyday, Fun, Front view), separate from the normal pose chips.
+- Built-in side-view actions: cycle, moto, kick, umbrella, bagwalk, phone, tea, dance, run, jump, crouch, sitchair, punch, push, throw, eat, readbook. **Front view** (character faces us): dance_f, jump_f, clap_f, cheer_f, march_f. There is no from-behind view yet.
+- **Two characters together**: select one character, pick the partner under *Do it together with another character*, press *Shake hands*, *High five* or *Walk holding hands*. The partner is moved next to the first one and turned to face it.
+- Data lives in `src/data/actions.js` (`BACTS_ADD`, `BPAIRS`).
+- **Action maker** (top bar): choose *Seen from* Side or Front, key poses (arms, legs, lean, body position), add things like a ball, bike or umbrella, preview, then **Save action**. Saved actions are kept in your browser and inside every project that uses them.
 - Press **Copy code** and paste the result inside `BACTS_ADD( ... )` in `src/data/actions.js` to keep an action in the project files.
 - In a script: `@name pose act_cycle`, then `@name pose stand` to stop. See `stories/actions-demo.txt`.
 - Engine: `src/js/02c-actions.js` (rules at the top), UI: `src/js/07c-actionmaker.js`.

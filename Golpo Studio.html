@@ -387,7 +387,7 @@ function armAngles(pose, side, t, walking, ph, m) {
 
 function drawChar(ctx, c, o) {
   o = o || {};
-  { const A = actByPose(o.pose); if (A) { drawActionChar(ctx, c, A, o); return; } }
+  { const A = actByPose(o.pose); if (A) { if (A.view === 'front') drawActionFront(ctx, c, A, o); else drawActionChar(ctx, c, A, o); return; } }
   if (o.walk && (o.pose || 'stand') === 'stand') { drawCharSide(ctx, c, o); return; }
   const t = o.t || 0, pose = o.pose || 'stand', expr = o.expr || 'neutral', m = clamp(o.mouth || 0, 0, 1), walk = !!o.walk;
   const bt = BODY[c.body] || BODY.normal, bw = bt.bw;
@@ -395,6 +395,7 @@ function drawChar(ctx, c, o) {
   const ph = o.dist != null ? o.dist * Math.PI / (90 * bt.h * (o.sc || 1)) : t * 9, sw = Math.sin(ph);
   ctx.save(); ctx.scale(bt.h, bt.h); ctx.lineJoin = 'round'; ctx.lineCap = 'round';
   if (walk) ctx.rotate(.04);
+  const RF = o.rigF, DG = Math.PI / 180; if (RF) { ctx.translate(RF.x || 0, RF.y || 0); ctx.rotate((RF.lean || 0) * DG); }
   if (pose === 'lie') { ctx.translate(0, -46); ctx.rotate(-Math.PI / 2); }
   if (expr === 'scared') ctx.translate(Math.sin(t * 45) * 2.2, 0);
   const bob = walk ? -Math.abs(Math.cos(ph)) * 6 : -Math.sin(t * 2.2) * 1.6 - (m > .2 ? Math.abs(Math.sin(t * 13)) * 2.5 : 0);
@@ -407,8 +408,9 @@ function drawChar(ctx, c, o) {
 
   // legs
   const la = walk ? sw * .42 : 0;
-  [[-1, la], [1, -la]].forEach(([sd, a]) => {
-    const lift = walk ? Math.max(0, sd < 0 ? Math.cos(ph) : -Math.cos(ph)) * 14 : 0;
+  [[-1, la], [1, -la]].forEach(([sd, a0]) => {
+    let a = a0; const rf = RF ? (sd > 0 ? [RF.tn, RF.kn] : [RF.tf, RF.kf]) : null; if (rf) a = rf[0] * DG * sd;
+    const lift = rf ? Math.max(0, rf[1]) * .45 : walk ? Math.max(0, sd < 0 ? Math.cos(ph) : -Math.cos(ph)) * 14 : 0;
     const x1 = sd * hipX, x2 = x1 + Math.sin(a) * legL, y2 = hipY + Math.cos(a) * legL - lift;
     limb(ctx, x1, hipY, x2, y2, 22, c.bottom === 'pants' ? c.botC : skin);
     if (c.bottom === 'shorts') { limb(ctx, x1, hipY, x1 + (x2 - x1) * .42, hipY + (y2 - hipY) * .42, 24, c.botC); }
@@ -438,7 +440,8 @@ function drawChar(ctx, c, o) {
   const walking = walk && pose === 'stand';
   const sleeveCol = c.top === 'saree' ? c.col2 : c.topC;
   [-1, 1].forEach(sd => {
-    const [a, bd] = armAngles(pose, sd, t, walking, ph, m);
+    let [a, bd] = armAngles(pose, sd, t, walking, ph, m);
+    if (RF) { a = (sd > 0 ? RF.an : RF.fn) * DG; bd = (sd > 0 ? RF.ak : RF.fk) * DG; }
     const sx = sd * (30 * bw - 3), sy = -194, th2 = a + bd;
     let p1 = [sx + sd * Math.sin(a) * 44, sy + Math.cos(a) * 44], p2 = [p1[0] + sd * Math.sin(th2) * 42, p1[1] + Math.cos(th2) * 42];
     if (walking) {
@@ -781,7 +784,7 @@ function drawCharSide(ctx, c, o) {
    Define an action either with keys:  keys:[{t:0, an:..., ...}, {t:.4, ...}]  (the pose between keys is smooth)
    or with code:  fn: t => ({ an: ..., kn: ... }). Props can be held or placed:  props:[{key:'umbrella', attach:'hn', x:0, y:0}]
    attach: hn near hand, hf far hand, fn near foot, ff far foot, or leave out to place it next to the body. */
-const BACTS = [];
+const BACTS = [], BPAIRS = [];
 const ACT_DEF = { an: 5, ak: 8, fn: 5, fk: 8, tn: 0, kn: 0, tf: 0, kf: 0, lean: 0, x: 0, y: 0 };
 const ACT_FIELDS = Object.keys(ACT_DEF);
 const ACT_NAMES = { an: 'Near arm: shoulder', ak: 'Near arm: elbow', fn: 'Far arm: shoulder', fk: 'Far arm: elbow', tn: 'Near leg: thigh', kn: 'Near leg: knee', tf: 'Far leg: thigh', kf: 'Far leg: knee', lean: 'Body lean', x: 'Body forward/back', y: 'Body up/down' };
@@ -831,13 +834,26 @@ function actPropPose(pr, pt, a, J) {
   if (pr.attach && J[pr.attach]) { x += J[pr.attach][0]; y += J[pr.attach][1]; }
   return { x, y, rot, s };
 }
+function actJointsFront(R, bw, h) {
+  const D = Math.PI / 180, hand = sd => { const a = (sd > 0 ? R.an : R.fn) * D, bd = (sd > 0 ? R.ak : R.fk) * D, sx = sd * (30 * bw - 3), sy = -194, p1 = [sx + sd * Math.sin(a) * 44, sy + Math.cos(a) * 44]; return [(p1[0] + sd * Math.sin(a + bd) * 42 + (R.x || 0)) * h, (p1[1] + Math.cos(a + bd) * 42 + (R.y || 0)) * h]; };
+  const foot = sd => { const a = (sd > 0 ? R.tn : R.tf) * D * sd, lift = Math.max(0, sd > 0 ? R.kn : R.kf) * .45; return [((sd * 15 * bw) + Math.sin(a) * 108 + (R.x || 0)) * h, (-108 + Math.cos(a) * 108 - lift + (R.y || 0)) * h]; };
+  return { hn: hand(1), hf: hand(-1), fn: foot(1), ff: foot(-1) };
+}
+function actDrawProps(ctx, a, list, pt, layer) {
+  list.filter(x => (x.pr.layer || 'front') === layer).forEach(({ pr, p }) => {
+    const t = actTime(a, pt); if ((pr.from != null && t < pr.from) || (pr.until != null && t > pr.until)) return;
+    ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot * Math.PI / 180); ctx.scale(p.s, p.s); propById(pr.key).draw(ctx, t); ctx.restore();
+  });
+}
+function drawActionFront(ctx, c, a, o) {
+  const pt = o.pt || 0, R = actPoseAt(a, pt), bt = BODY[c.body] || BODY.normal, J = actJointsFront(R, bt.bw, bt.h);
+  const list = (a.props || []).filter(pr => PROPS.some(q => q.id === pr.key)).map(pr => ({ pr, p: actPropPose(pr, pt, a, J) }));
+  actDrawProps(ctx, a, list, pt, 'back'); drawChar(ctx, c, { ...o, pose: 'stand', rigF: R, walk: false }); actDrawProps(ctx, a, list, pt, 'front');
+}
 function drawActionChar(ctx, c, a, o) {
   const pt = o.pt || 0, R = actPoseAt(a, pt), bt = BODY[c.body] || BODY.normal, J = actJoints(R, bt.h);
   const list = (a.props || []).filter(pr => PROPS.some(q => q.id === pr.key)).map(pr => ({ pr, p: actPropPose(pr, pt, a, J) }));
-  const dr = layer => list.filter(x => (x.pr.layer || 'front') === layer).forEach(({ pr, p }) => {
-    ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot * Math.PI / 180); ctx.scale(p.s, p.s); propById(pr.key).draw(ctx, actTime(a, pt)); ctx.restore();
-  });
-  dr('back'); drawCharSide(ctx, c, { ...o, rig: R, walk: false }); dr('front');
+  actDrawProps(ctx, a, list, pt, 'back'); drawCharSide(ctx, c, { ...o, rig: R, walk: false }); actDrawProps(ctx, a, list, pt, 'front');
 }
 
 /* ---- the user's own actions are kept in this browser, and also inside every project that was saved with them ---- */
@@ -932,16 +948,16 @@ function actSolve(o) {
 }
 
 BACTS_ADD(
-  { id: 'cycle', name: 'Ride a bicycle', dur: 2 * Math.PI / 7, loop: true,
+  { id: 'cycle', grp: 'Move', name: 'Ride a bicycle', dur: 2 * Math.PI / 7, loop: true,
     props: [{ key: 'bicycle', x: 10, y: 0, layer: 'back' }],
     fn(t) {
       const a = t * 7, pn = [10 + 8 + Math.cos(a) * 20, -36 + Math.sin(a) * 20], pf = [10 + 8 + Math.cos(a + Math.PI) * 20, -36 + Math.sin(a + Math.PI) * 20];
       return actSolve({ x: -10, y: 8, lean: 28, handN: [10 + 52, -96], handF: [10 + 50, -96], footN: [pn[0] + 6, pn[1] - 2], footF: [pf[0] + 6, pf[1] - 2] });
     } },
-  { id: 'moto', name: 'Ride a motorbike', dur: 2 * Math.PI / 14, loop: true,
+  { id: 'moto', grp: 'Move', name: 'Ride a motorbike', dur: 2 * Math.PI / 14, loop: true,
     props: [{ key: 'motorbike', x: 0, y: 0, layer: 'back' }],
     fn() { return actSolve({ x: -20, y: 6, lean: 14, handN: [66, -110], handF: [64, -112], footN: [20, -44], footF: [14, -46] }); } },
-  { id: 'kick', name: 'Kick a football', dur: 1.6, loop: false,
+  { id: 'kick', grp: 'Sports', name: 'Kick a football', dur: 1.6, loop: false,
     props: [{ key: 'football', x: 72, y: 0, layer: 'front', mv: { t0: .55, t1: 1.6, x2: 520, y2: 0, arc: 150, spin: 4 } }],
     keys: [
       { t: 0, an: 10, ak: 15, fn: 10, fk: 15, tn: 0, kn: 0, tf: 0, kf: 0, lean: 0 },
@@ -950,25 +966,25 @@ BACTS_ADD(
       { t: .7, an: 50, ak: 25, fn: -30, fk: 30, tn: 72, kn: 0, tf: 3, kf: 3, lean: 10 },
       { t: 1.2, an: 15, ak: 15, fn: 10, fk: 15, tn: 5, kn: 5, tf: 0, kf: 0, lean: 0 }
     ] },
-  { id: 'umbrella', name: 'Walk holding an umbrella', dur: .8, loop: true,
+  { id: 'umbrella', grp: 'Everyday', name: 'Walk holding an umbrella', dur: .8, loop: true,
     props: [{ key: 'umbrella', attach: 'hn', x: 0, y: 4, rot: -12, layer: 'front' }],
     fn(t) {
       const s = Math.sin(t / .8 * 2 * Math.PI), c = Math.cos(t / .8 * 2 * Math.PI);
       return { an: 65, ak: 35, fn: 5 - s * 28, fk: 20, tn: s * 28, kn: Math.max(0, -c) * 38, tf: -s * 28, kf: Math.max(0, c) * 38, y: -Math.abs(c) * 3, lean: 2 };
     } },
-  { id: 'bagwalk', name: 'Walk carrying a bag', dur: .8, loop: true,
+  { id: 'bagwalk', grp: 'Everyday', name: 'Walk carrying a bag', dur: .8, loop: true,
     props: [{ key: 'bag', attach: 'hn', x: 12, y: 52, s: .55, layer: 'front' }],
     fn(t) {
       const s = Math.sin(t / .8 * 2 * Math.PI), c = Math.cos(t / .8 * 2 * Math.PI);
       return { an: 6, ak: 8, fn: -s * 30, fk: 20, tn: s * 28, kn: Math.max(0, -c) * 38, tf: -s * 28, kf: Math.max(0, c) * 38, y: -Math.abs(c) * 3 };
     } },
-  { id: 'phone', name: 'Talk on the phone', dur: 2, loop: true,
+  { id: 'phone', grp: 'Everyday', name: 'Talk on the phone', dur: 2, loop: true,
     props: [{ key: 'phone', attach: 'hn', x: -6, y: 42, rot: -10, s: .8, layer: 'front' }],
     keys: [
       { t: 0, an: 130, ak: 80, fn: 8, fk: 10, lean: 0, y: 0 },
       { t: 1, an: 128, ak: 84, fn: 18, fk: 30, lean: 1, y: -1 }
     ] },
-  { id: 'tea', name: 'Drink tea', dur: 3, loop: true,
+  { id: 'tea', grp: 'Everyday', name: 'Drink tea', dur: 3, loop: true,
     props: [{ key: 'tea', attach: 'hn', x: 4, y: 4, s: .8, layer: 'front' }],
     keys: [
       { t: 0, an: 40, ak: 70, fn: 8, fk: 10 },
@@ -976,7 +992,7 @@ BACTS_ADD(
       { t: 1.8, an: 105, ak: 115, fn: 8, fk: 10, lean: 3 },
       { t: 2.6, an: 40, ak: 70, fn: 8, fk: 10 }
     ] },
-  { id: 'dance', name: 'Dance', dur: .8, loop: true,
+  { id: 'dance', grp: 'Fun', name: 'Dance', dur: .8, loop: true,
     keys: [
       { t: 0, an: 160, ak: 20, fn: 40, fk: 90, tn: 12, kn: 25, tf: -12, kf: 5, lean: -4, y: 0 },
       { t: .2, an: 150, ak: 10, fn: 60, fk: 80, tn: 0, kn: 0, tf: 0, kf: 0, lean: 0, y: -10 },
@@ -984,6 +1000,85 @@ BACTS_ADD(
       { t: .6, an: 60, ak: 80, fn: 150, fk: 10, tn: 0, kn: 0, tf: 0, kf: 0, lean: 0, y: -10 }
     ] }
 );
+
+/* ---- more side-view actions ---- */
+(function () {
+  const sin = x => Math.sin(x * Math.PI * 2), cos = x => Math.cos(x * Math.PI * 2);
+  BACTS_ADD(
+    { id: 'run', name: 'Run', grp: 'Move', dur: .5, loop: true,
+      fn(t) { const u = t / .5, s = sin(u), c = cos(u); return { an: 20 - s * 65, ak: 95, fn: 20 + s * 65, fk: 95, tn: s * 55, kn: 15 + Math.max(0, -c) * 80, tf: -s * 55, kf: 15 + Math.max(0, c) * 80, lean: 14, y: -Math.abs(c) * 10 }; } },
+    { id: 'jump', name: 'Jump', grp: 'Move', dur: 1.1, loop: false, keys: (function () {
+      const k = (t, o) => Object.assign({ t, an: 10, ak: 10, fn: 10, fk: 10, tn: 0, kn: 0, tf: 0, kf: 0, lean: 0, y: 0 }, o);
+      return [k(0), k(.28, { an: -35, ak: 15, fn: -35, fk: 15, tn: 60, kn: 110, tf: 60, kf: 110, lean: 16, y: 40 }),
+        k(.5, { an: 165, ak: 10, fn: 165, fk: 10, tn: 5, kn: 5, tf: 5, kf: 5, lean: -4, y: -85 }),
+        k(.72, { an: 150, ak: 10, fn: 150, fk: 10, tn: 25, kn: 45, tf: 25, kf: 45, y: -70 }),
+        k(.92, { an: 20, ak: 20, fn: 20, fk: 20, tn: 55, kn: 105, tf: 55, kf: 105, lean: 10, y: 38 }), k(1.1)]; })() },
+    { id: 'crouch', name: 'Crouch and hide', grp: 'Move', dur: 2, loop: true,
+      fn(t) { const b = Math.sin(t / 2 * 6.283) * 1.5; return actSolve({ y: 62 + b, lean: 22, handN: [44, -78], handF: [36, -80], footN: [16, 0], footF: [8, 0] }); } },
+    { id: 'sitchair', name: 'Sit on a chair', grp: 'Everyday', dur: 3, loop: true,
+      props: [{ key: 'chair', x: 0, y: 0, layer: 'back' }],
+      fn(t) { const b = Math.sin(t / 3 * 6.283) * 1; return actSolve({ x: -10, y: 38 + b, lean: 3, handN: [32, -86], handF: [24, -88], footN: [52, 0], footF: [60, 0] }); } },
+    { id: 'punch', name: 'Punch', grp: 'Fun', dur: .9, loop: true, keys: [
+      { t: 0, an: 70, ak: 105, fn: 55, fk: 110, tn: 18, kn: 15, tf: -18, kf: 15, lean: 4, y: 4 },
+      { t: .25, an: 100, ak: 5, fn: 55, fk: 110, tn: 22, kn: 12, tf: -22, kf: 18, lean: 16, y: 4 },
+      { t: .4, an: 100, ak: 5, fn: 55, fk: 110, tn: 22, kn: 12, tf: -22, kf: 18, lean: 16, y: 4 },
+      { t: .75, an: 70, ak: 105, fn: 55, fk: 110, tn: 18, kn: 15, tf: -18, kf: 15, lean: 4, y: 4 }] },
+    { id: 'push', name: 'Push', grp: 'Move', dur: 1, loop: true, keys: [
+      { t: 0, an: 95, ak: 8, fn: 90, fk: 8, tn: 38, kn: 10, tf: -30, kf: 35, lean: 28, y: 2 },
+      { t: .5, an: 92, ak: 4, fn: 88, fk: 4, tn: -28, kn: 35, tf: 38, kf: 10, lean: 30, y: 2 }] },
+    { id: 'throw', name: 'Throw a ball', grp: 'Sports', dur: 1.5, loop: false,
+      props: [{ key: 'ball', attach: 'hn', x: 0, y: 14, s: .8, layer: 'front', until: .49 },
+        { key: 'ball', x: 84, y: -222, s: .8, layer: 'front', from: .5, mv: { t0: .5, t1: 1.5, x2: 560, y2: -40, arc: 70, spin: 3 } }],
+      keys: [
+        { t: 0, an: 40, ak: 80, fn: 10, fk: 10, tn: 8, kn: 5, tf: -8, kf: 5, lean: 0 },
+        { t: .3, an: -45, ak: 50, fn: 70, fk: 20, tn: -12, kn: 20, tf: 25, kf: 8, lean: -10 },
+        { t: .5, an: 120, ak: 10, fn: 20, fk: 20, tn: 22, kn: 12, tf: -15, kf: 15, lean: 14 },
+        { t: .8, an: 100, ak: 8, fn: 10, fk: 20, tn: 25, kn: 8, tf: -12, kf: 10, lean: 16 },
+        { t: 1.3, an: 15, ak: 15, fn: 10, fk: 15, tn: 5, kn: 5, tf: 0, kf: 0, lean: 0 }] },
+    { id: 'eat', name: 'Eat a mango', grp: 'Everyday', dur: 2.4, loop: true,
+      props: [{ key: 'mango', attach: 'hn', x: -2, y: 26, s: .7, layer: 'front' }], keys: [
+        { t: 0, an: 40, ak: 70, fn: 8, fk: 10 }, { t: .7, an: 112, ak: 108, fn: 8, fk: 10, lean: 3 },
+        { t: 1.1, an: 106, ak: 110, fn: 8, fk: 10, lean: 3 }, { t: 1.5, an: 112, ak: 108, fn: 8, fk: 10, lean: 3 }, { t: 2.1, an: 40, ak: 70, fn: 8, fk: 10 }] },
+    { id: 'readbook', name: 'Read a book', grp: 'Everyday', dur: 3, loop: true,
+      props: [{ key: 'book', attach: 'hn', x: 18, y: 30, rot: -14, s: .75, layer: 'front' }], keys: [
+        { t: 0, an: 40, ak: 72, fn: 36, fk: 78, lean: 4 }, { t: 1.5, an: 42, ak: 70, fn: 38, fk: 76, lean: 6 }] }
+  );
+})();
+
+/* ---- front-view actions (the character faces the viewer). Here the arm numbers mean "raise out to the side",
+   and the leg knee number means "lift the foot". Set  view: 'front'  ---- */
+(function () {
+  const sin = x => Math.sin(x * Math.PI * 2);
+  BACTS_ADD(
+    { id: 'dance_f', name: 'Dance (front)', grp: 'Front view', view: 'front', dur: 1, loop: true,
+      fn(t) { const s = sin(t); return { an: 95 + s * 70, ak: 10, fn: 95 - s * 70, fk: 10, tn: 4, kn: Math.max(0, s) * 55, tf: 4, kf: Math.max(0, -s) * 55, lean: s * 5, y: -Math.abs(s) * 10 }; } },
+    { id: 'jump_f', name: 'Jump for joy (front)', grp: 'Front view', view: 'front', dur: .7, loop: true,
+      fn(t) { const s = Math.abs(sin(t / 1.4)); return { an: 150 + s * 20, ak: 10, fn: 150 + s * 20, fk: 10, tn: 2, kn: s * 70, tf: 2, kf: s * 70, y: -s * 55 }; } },
+    { id: 'clap_f', name: 'Clap (front)', grp: 'Front view', view: 'front', dur: .6, loop: true, keys: [
+      { t: 0, an: 20, ak: -110, fn: 20, fk: -110 }, { t: .3, an: 50, ak: -60, fn: 50, fk: -60 }] },
+    { id: 'cheer_f', name: 'Cheer (front)', grp: 'Front view', view: 'front', dur: .8, loop: true,
+      fn(t) { const s = sin(t / .8); return { an: 160 + s * 14, ak: 12, fn: 160 - s * 14, fk: 12, tn: 5, kn: 0, tf: 5, kf: 0, y: -Math.abs(s) * 7 }; } },
+    { id: 'march_f', name: 'March in place (front)', grp: 'Front view', view: 'front', dur: .8, loop: true,
+      fn(t) { const s = sin(t / .8); return { an: 25 + s * 15, ak: -20, fn: 25 - s * 15, fk: -20, tn: 2, kn: Math.max(0, s) * 60, tf: 2, kf: Math.max(0, -s) * 60, y: -Math.abs(s) * 4 }; } }
+  );
+})();
+
+/* ---- two characters together ("pairs"). The first character faces right, the second faces left.
+   gap = how far apart they stand. a / b = the action each one plays (can be the same). ---- */
+BPAIRS.push(
+  { id: 'handshake', name: 'Shake hands', gap: 132, a: 'handshake', b: 'handshake' },
+  { id: 'highfive', name: 'High five', gap: 120, a: 'highfive', b: 'highfive' },
+  { id: 'holdhands', name: 'Walk holding hands', gap: 66, a: 'hold_a', b: 'hold_b', same: true }
+);
+(function () {
+  const sin = x => Math.sin(x * Math.PI * 2), cos = x => Math.cos(x * Math.PI * 2);
+  BACTS_ADD(
+    { id: 'handshake', name: 'Shake hands', pair: true, dur: 1, loop: true, fn(t) { return actSolve({ lean: 4, handN: [66, -128 + sin(t * 2) * 7], handF: [-8, -100], footN: [14, 0], footF: [-4, 0] }); } },
+    { id: 'highfive', name: 'High five', pair: true, dur: 1.4, loop: true, fn(t) { const u = t / 1.4, up = u < .5 ? 0 : 1, hit = Math.exp(-Math.pow((u - .62) * 14, 2)); return actSolve({ lean: 2, handN: [54 + hit * 8, -245 + (up ? 0 : 60) * (1 - Math.min(1, u * 4))], handF: [-6, -98], footN: [14, 0], footF: [-6, 0] }); } },
+    { id: 'hold_a', name: 'Hold hands (first)', pair: true, dur: .9, loop: true, fn(t) { const s = sin(t / .9), c = cos(t / .9); return { ...actSolve({ handN: [46, -104] }), fn: -s * 30, fk: 20, tn: s * 26, kn: Math.max(0, -c) * 36, tf: -s * 26, kf: Math.max(0, c) * 36, y: -Math.abs(c) * 3 }; } },
+    { id: 'hold_b', name: 'Hold hands (second)', pair: true, dur: .9, loop: true, fn(t) { const s = sin(t / .9), c = cos(t / .9); return { ...actSolve({ handF: [-18, -104] }), an: -s * 30, ak: 20, tn: s * 26, kn: Math.max(0, -c) * 36, tf: -s * 26, kf: Math.max(0, c) * 36, y: -Math.abs(c) * 3 }; } }
+  );
+})();
 
 /* ================================================================
    BACKGROUNDS  (scene backgrounds)
@@ -2578,8 +2673,8 @@ function objHTML(o) {
   <p class="hint" id="kmsg" style="margin:0"></p></div>`;
   if (o.kind === 'char') {
     h += `<div class="sec"><h3>Face from here on</h3><div class="chips">${Object.entries(EXPRS).map(([k, v]) => `<button class="chip ${st.expr === k ? 'on' : ''}" data-st="expr" data-v="${k}">${v}</button>`).join('')}</div></div>
-    <div class="sec"><h3>Pose from here on</h3><div class="chips">${Object.entries(POSES).map(([k, v]) => `<button class="chip ${st.pose === k ? 'on' : ''}" data-st="pose" data-v="${k}">${v}</button>`).join('')}</div>
-    <div class="row" style="margin-top:8px"><button class="btn sm" data-oa="edit">Edit look</button><label class="row hint" style="gap:5px"><input type="checkbox" data-f="autoFace" ${o.autoFace ? 'checked' : ''}> turn to face the way it walks</label></div></div>`;
+    <div class="sec"><h3>Pose from here on</h3><div class="chips">${Object.entries(POSES).filter(([k]) => !k.startsWith('act_')).map(([k, v]) => `<button class="chip ${st.pose === k ? 'on' : ''}" data-st="pose" data-v="${k}">${v}</button>`).join('')}</div>
+    <div class="row" style="margin-top:8px"><button class="btn sm" data-oa="edit">Edit look</button><label class="row hint" style="gap:5px"><input type="checkbox" data-f="autoFace" ${o.autoFace ? 'checked' : ''}> turn to face the way it walks</label></div></div>` + actionSections(o, st);
   }
   if (o.kind === 'text') {
     const t = o.text;
@@ -2659,6 +2754,8 @@ insp.addEventListener('click', e => {
   }
   if (d.fx) { commit(); sc.fx = sc.fx || {}; sc.fx[d.fx] = !sc.fx[d.fx]; refreshSel(); markDirty(); return; }
   if (d.ac) { applyAction(d.ac); return; }
+  if (d.pair && o) { applyPair(d.pair, o); return; }
+  if (d.am) { if (typeof actionMaker === 'function') actionMaker(); return; }
   if (d.st && o) { commit(); setState(o, S.t, { [d.st]: d.v }); refreshSel(); markDirty(); return; }
   if (d.ca) { clipAction(d.ca); return; }
   if (d.d) { dialogueAction(d.d); return; }
@@ -2687,6 +2784,32 @@ function clipAction(a) {
   if (a === 'play') { if (c.type === 'sfx') { previewSfx(c.sfx); return; } seekScene(c.start); play(); setTimeout(() => { if (S.playing && gTime() > sceneStart(S.si) + c.start + c.dur) stopPlay(); }, (c.dur + .2) * 1000); }
 }
 
+
+
+/* ---- Moving actions (own list, not mixed with the pose chips) + two-character actions ---- */
+function actionSections(o, st) {
+  const list = BACTS.filter(a => !a.pair), groups = {};
+  list.forEach(a => (groups[a.grp || 'My actions'] = groups[a.grp || 'My actions'] || []).push(a));
+  const chip = a => `<button class="chip ${st.pose === 'act_' + a.id ? 'on' : ''}" data-st="pose" data-v="act_${a.id}">${esc(a.name)}</button>`;
+  let h = `<div class="sec"><h3>Moving actions</h3>` + Object.entries(groups).map(([g, arr]) => `<div class="hint" style="margin:6px 0 3px">${esc(g)}</div><div class="chips">${arr.map(chip).join('')}</div>`).join('') +
+    `<div class="row" style="margin-top:8px"><button class="btn sm" data-am="1">Make your own action</button></div></div>`;
+  const others = scene().objs.filter(x => x.kind === 'char' && x !== o);
+  h += `<div class="sec"><h3>Do it together with another character</h3>` + (others.length
+    ? `<div class="row"><select id="pairWith" aria-label="Partner">${others.map(x => `<option value="${x.id}">${esc(x.name)}</option>`).join('')}</select></div><div class="chips" style="margin-top:6px">${BPAIRS.map(p => `<button class="chip" data-pair="${p.id}">${esc(p.name)}</button>`).join('')}</div><p class="hint">${esc(o.name)} faces right, the partner is placed next to them.</p>`
+    : `<p class="hint">Add a second character to the scene first.</p>`) + `</div>`;
+  return h;
+}
+function applyPair(pid, o) {
+  const pr = BPAIRS.find(p => p.id === pid), sel = document.getElementById('pairWith'); if (!pr || !sel) return;
+  const b = scene().objs.find(x => x.id === sel.value); if (!b) return;
+  commit();
+  const ea = evalObj(o, S.t);
+  setState(o, S.t, { pose: 'act_' + pr.a });
+  setState(b, S.t, { pose: 'act_' + pr.b });
+  o.autoFace = false; b.autoFace = false; o.flip = false; b.flip = !pr.same;
+  setKey(b, S.t, { x: ea.x + pr.gap, y: ea.y });
+  refreshSel(); markDirty();
+}
 
 /* ===== Computer voices: offline eSpeak-NG (Bangla), a different voice for every character ===== */
 const VOICES = {
@@ -2808,8 +2931,8 @@ async function dialogueAction(a) {
 let AM = null;
 const AM_ATTACH = { '': 'Placed beside the body', hn: 'Held in near hand', hf: 'Held in far hand', fn: 'On near foot', ff: 'On far foot' };
 function amFresh() { const k = { t: 0 }; ACT_FIELDS.forEach(f => { k[f] = ACT_DEF[f]; }); return { id: '', name: 'My action', dur: 1.2, loop: true, keys: [k], props: [], custom: true }; }
-function amClone(a) { const b = { id: '', name: a.name + ' copy', dur: a.dur || 1, loop: a.loop !== false, keys: actBake(a), props: JSON.parse(JSON.stringify((a.props || []).map(p => { const q = { ...p }; delete q.fn; return q; }))), custom: true }; b.keys.forEach(k => ACT_FIELDS.forEach(f => { if (k[f] == null) k[f] = ACT_DEF[f]; })); return b; }
-function amClean(a) { const o = { id: a.id, name: a.name, dur: +a.dur, loop: !!a.loop, keys: a.keys.map(k => { const q = { t: +(+k.t).toFixed(3) }; ACT_FIELDS.forEach(f => { q[f] = Math.round(+k[f] * 10) / 10; }); return q; }), props: (a.props || []).map(p => { const q = { key: p.key, layer: p.layer || 'front' }; ['attach'].forEach(f => { if (p[f]) q[f] = p[f]; }); ['x', 'y', 'rot'].forEach(f => { if (+p[f]) q[f] = +p[f]; }); if (p.s != null && +p.s !== 1) q.s = +p.s; if (p.mv) q.mv = { ...p.mv }; return q; }) }; return o; }
+function amClone(a) { const b = { id: '', name: a.name + ' copy', dur: a.dur || 1, loop: a.loop !== false, view: a.view || 'side', keys: actBake(a), props: JSON.parse(JSON.stringify((a.props || []).map(p => { const q = { ...p }; delete q.fn; return q; }))), custom: true }; b.keys.forEach(k => ACT_FIELDS.forEach(f => { if (k[f] == null) k[f] = ACT_DEF[f]; })); return b; }
+function amClean(a) { const o = { id: a.id, name: a.name, dur: +a.dur, loop: !!a.loop, view: a.view === 'front' ? 'front' : undefined, grp: a.view === 'front' ? 'Front view' : undefined, keys: a.keys.map(k => { const q = { t: +(+k.t).toFixed(3) }; ACT_FIELDS.forEach(f => { q[f] = Math.round(+k[f] * 10) / 10; }); return q; }), props: (a.props || []).map(p => { const q = { key: p.key, layer: p.layer || 'front' }; ['attach'].forEach(f => { if (p[f]) q[f] = p[f]; }); ['x', 'y', 'rot'].forEach(f => { if (+p[f]) q[f] = +p[f]; }); if (p.s != null && +p.s !== 1) q.s = +p.s; if (p.mv) q.mv = { ...p.mv }; if (p.from != null) q.from = p.from; if (p.until != null) q.until = p.until; return q; }) }; return o; }
 
 function actionMaker() {
   if (S.playing) stopPlay();
@@ -2849,6 +2972,7 @@ function amPanel() {
   <div class="row" style="gap:8px;flex-wrap:wrap"><div class="field" style="flex:2;min-width:150px"><label for="amName">Action name</label><input type="text" id="amName" data-am="name" value="${pEsc(a.name)}"></div>
     <div class="field" style="flex:1;min-width:120px"><label for="amStart">Start from</label><select id="amStart" data-am="start"><option value="">Blank</option>${starts}</select></div></div>
   <div class="row" style="gap:12px;flex-wrap:wrap;margin-bottom:6px"><div class="field" style="width:160px"><label for="amDur">Length (s)</label><input type="number" id="amDur" data-am="dur" min=".3" max="30" step=".1" value="${a.dur}"></div>
+    <div class="field" style="width:190px"><label for="amView">Seen from</label><select id="amView" data-am="view"><option value="side" ${a.view !== 'front' ? 'selected' : ''}>Side (walking view)</option><option value="front" ${a.view === 'front' ? 'selected' : ''}>Front (facing us)</option></select></div>
     <label class="hint row" style="gap:5px"><input type="checkbox" data-am="loop" ${a.loop ? 'checked' : ''}> repeat again and again</label></div>
   <div class="sec"><h3>Key poses</h3><p class="hint" style="margin:0 0 6px">A key pose is the body at one moment. The action moves smoothly from one key pose to the next.</p>
     <div class="chips">${a.keys.map((q, i) => `<button class="chip ${i === AM.key ? 'on' : ''}" data-am="pickkey" data-i="${i}">${(+q.t).toFixed(2)}s</button>`).join('')}<button class="chip" data-am="addkey">+ Key</button>${a.keys.length > 1 ? '<button class="chip" data-am="delkey">Delete key</button>' : ''}</div>
@@ -2876,7 +3000,7 @@ function amLoop() {
 function amDraw() {
   const cv = $('#amc'); if (!cv || !AM) return; const g = cv.getContext('2d'); g.clearRect(0, 0, cv.width, cv.height);
   g.fillStyle = '#eaf3f7'; g.fillRect(0, 0, cv.width, cv.height); g.fillStyle = '#cfe3d4'; g.fillRect(0, 372, cv.width, 60);
-  g.save(); g.translate(150, 372); g.scale(.78, .78); try { drawActionChar(g, AM.char, AM.a, { t: AM.t, pt: AM.t, expr: 'happy' }); } catch (e) { /* ignore half-filled values */ } g.restore();
+  g.save(); g.translate(150, 372); g.scale(.78, .78); try { (AM.a.view === 'front' ? drawActionFront : drawActionChar)(g, AM.char, AM.a, { t: AM.t, pt: AM.t, expr: 'happy' }); } catch (e) { /* ignore half-filled values */ } g.restore();
   const tv = $('#amTv'); if (tv) tv.textContent = AM.t.toFixed(2) + 's';
 }
 function amInput(e) {
@@ -2890,6 +3014,7 @@ function amInput(e) {
   }
   const m = t.dataset.am; if (!m) return;
   if (m === 'name') a.name = t.value; else if (m === 'dur') { a.dur = Math.max(.3, +t.value || 1); $('#amT').max = a.dur; } else if (m === 'loop') a.loop = t.checked;
+  else if (m === 'view') { a.view = t.value; }
   else if (m === 'keyt') { amCurKey().t = Math.max(0, +t.value || 0); }
   else if (m === 'start' && t.value && e.type === 'change') { const src = BACTS.find(x => x.id === t.value); if (src) { const keep = a.name; AM.a = amClone(src); AM.a.name = keep === 'My action' ? src.name + ' (mine)' : keep; AM.key = 0; AM.t = 0; amPanel(); $('#amT').value = 0; } }
 }

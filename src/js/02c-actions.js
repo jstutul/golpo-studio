@@ -8,7 +8,7 @@
    Define an action either with keys:  keys:[{t:0, an:..., ...}, {t:.4, ...}]  (the pose between keys is smooth)
    or with code:  fn: t => ({ an: ..., kn: ... }). Props can be held or placed:  props:[{key:'umbrella', attach:'hn', x:0, y:0}]
    attach: hn near hand, hf far hand, fn near foot, ff far foot, or leave out to place it next to the body. */
-const BACTS = [];
+const BACTS = [], BPAIRS = [];
 const ACT_DEF = { an: 5, ak: 8, fn: 5, fk: 8, tn: 0, kn: 0, tf: 0, kf: 0, lean: 0, x: 0, y: 0 };
 const ACT_FIELDS = Object.keys(ACT_DEF);
 const ACT_NAMES = { an: 'Near arm: shoulder', ak: 'Near arm: elbow', fn: 'Far arm: shoulder', fk: 'Far arm: elbow', tn: 'Near leg: thigh', kn: 'Near leg: knee', tf: 'Far leg: thigh', kf: 'Far leg: knee', lean: 'Body lean', x: 'Body forward/back', y: 'Body up/down' };
@@ -58,13 +58,26 @@ function actPropPose(pr, pt, a, J) {
   if (pr.attach && J[pr.attach]) { x += J[pr.attach][0]; y += J[pr.attach][1]; }
   return { x, y, rot, s };
 }
+function actJointsFront(R, bw, h) {
+  const D = Math.PI / 180, hand = sd => { const a = (sd > 0 ? R.an : R.fn) * D, bd = (sd > 0 ? R.ak : R.fk) * D, sx = sd * (30 * bw - 3), sy = -194, p1 = [sx + sd * Math.sin(a) * 44, sy + Math.cos(a) * 44]; return [(p1[0] + sd * Math.sin(a + bd) * 42 + (R.x || 0)) * h, (p1[1] + Math.cos(a + bd) * 42 + (R.y || 0)) * h]; };
+  const foot = sd => { const a = (sd > 0 ? R.tn : R.tf) * D * sd, lift = Math.max(0, sd > 0 ? R.kn : R.kf) * .45; return [((sd * 15 * bw) + Math.sin(a) * 108 + (R.x || 0)) * h, (-108 + Math.cos(a) * 108 - lift + (R.y || 0)) * h]; };
+  return { hn: hand(1), hf: hand(-1), fn: foot(1), ff: foot(-1) };
+}
+function actDrawProps(ctx, a, list, pt, layer) {
+  list.filter(x => (x.pr.layer || 'front') === layer).forEach(({ pr, p }) => {
+    const t = actTime(a, pt); if ((pr.from != null && t < pr.from) || (pr.until != null && t > pr.until)) return;
+    ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot * Math.PI / 180); ctx.scale(p.s, p.s); propById(pr.key).draw(ctx, t); ctx.restore();
+  });
+}
+function drawActionFront(ctx, c, a, o) {
+  const pt = o.pt || 0, R = actPoseAt(a, pt), bt = BODY[c.body] || BODY.normal, J = actJointsFront(R, bt.bw, bt.h);
+  const list = (a.props || []).filter(pr => PROPS.some(q => q.id === pr.key)).map(pr => ({ pr, p: actPropPose(pr, pt, a, J) }));
+  actDrawProps(ctx, a, list, pt, 'back'); drawChar(ctx, c, { ...o, pose: 'stand', rigF: R, walk: false }); actDrawProps(ctx, a, list, pt, 'front');
+}
 function drawActionChar(ctx, c, a, o) {
   const pt = o.pt || 0, R = actPoseAt(a, pt), bt = BODY[c.body] || BODY.normal, J = actJoints(R, bt.h);
   const list = (a.props || []).filter(pr => PROPS.some(q => q.id === pr.key)).map(pr => ({ pr, p: actPropPose(pr, pt, a, J) }));
-  const dr = layer => list.filter(x => (x.pr.layer || 'front') === layer).forEach(({ pr, p }) => {
-    ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot * Math.PI / 180); ctx.scale(p.s, p.s); propById(pr.key).draw(ctx, actTime(a, pt)); ctx.restore();
-  });
-  dr('back'); drawCharSide(ctx, c, { ...o, rig: R, walk: false }); dr('front');
+  actDrawProps(ctx, a, list, pt, 'back'); drawCharSide(ctx, c, { ...o, rig: R, walk: false }); actDrawProps(ctx, a, list, pt, 'front');
 }
 
 /* ---- the user's own actions are kept in this browser, and also inside every project that was saved with them ---- */

@@ -45,7 +45,7 @@ function armAngles(pose, side, t, walking, ph, m) {
 
 function drawChar(ctx, c, o) {
   o = o || {};
-  { const A = actByPose(o.pose); if (A) { drawActionChar(ctx, c, A, o); return; } }
+  { const A = actByPose(o.pose); if (A) { if (A.view === 'front') drawActionFront(ctx, c, A, o); else drawActionChar(ctx, c, A, o); return; } }
   if (o.walk && (o.pose || 'stand') === 'stand') { drawCharSide(ctx, c, o); return; }
   const t = o.t || 0, pose = o.pose || 'stand', expr = o.expr || 'neutral', m = clamp(o.mouth || 0, 0, 1), walk = !!o.walk;
   const bt = BODY[c.body] || BODY.normal, bw = bt.bw;
@@ -53,6 +53,7 @@ function drawChar(ctx, c, o) {
   const ph = o.dist != null ? o.dist * Math.PI / (90 * bt.h * (o.sc || 1)) : t * 9, sw = Math.sin(ph);
   ctx.save(); ctx.scale(bt.h, bt.h); ctx.lineJoin = 'round'; ctx.lineCap = 'round';
   if (walk) ctx.rotate(.04);
+  const RF = o.rigF, DG = Math.PI / 180; if (RF) { ctx.translate(RF.x || 0, RF.y || 0); ctx.rotate((RF.lean || 0) * DG); }
   if (pose === 'lie') { ctx.translate(0, -46); ctx.rotate(-Math.PI / 2); }
   if (expr === 'scared') ctx.translate(Math.sin(t * 45) * 2.2, 0);
   const bob = walk ? -Math.abs(Math.cos(ph)) * 6 : -Math.sin(t * 2.2) * 1.6 - (m > .2 ? Math.abs(Math.sin(t * 13)) * 2.5 : 0);
@@ -65,8 +66,9 @@ function drawChar(ctx, c, o) {
 
   // legs
   const la = walk ? sw * .42 : 0;
-  [[-1, la], [1, -la]].forEach(([sd, a]) => {
-    const lift = walk ? Math.max(0, sd < 0 ? Math.cos(ph) : -Math.cos(ph)) * 14 : 0;
+  [[-1, la], [1, -la]].forEach(([sd, a0]) => {
+    let a = a0; const rf = RF ? (sd > 0 ? [RF.tn, RF.kn] : [RF.tf, RF.kf]) : null; if (rf) a = rf[0] * DG * sd;
+    const lift = rf ? Math.max(0, rf[1]) * .45 : walk ? Math.max(0, sd < 0 ? Math.cos(ph) : -Math.cos(ph)) * 14 : 0;
     const x1 = sd * hipX, x2 = x1 + Math.sin(a) * legL, y2 = hipY + Math.cos(a) * legL - lift;
     limb(ctx, x1, hipY, x2, y2, 22, c.bottom === 'pants' ? c.botC : skin);
     if (c.bottom === 'shorts') { limb(ctx, x1, hipY, x1 + (x2 - x1) * .42, hipY + (y2 - hipY) * .42, 24, c.botC); }
@@ -96,7 +98,8 @@ function drawChar(ctx, c, o) {
   const walking = walk && pose === 'stand';
   const sleeveCol = c.top === 'saree' ? c.col2 : c.topC;
   [-1, 1].forEach(sd => {
-    const [a, bd] = armAngles(pose, sd, t, walking, ph, m);
+    let [a, bd] = armAngles(pose, sd, t, walking, ph, m);
+    if (RF) { a = (sd > 0 ? RF.an : RF.fn) * DG; bd = (sd > 0 ? RF.ak : RF.fk) * DG; }
     const sx = sd * (30 * bw - 3), sy = -194, th2 = a + bd;
     let p1 = [sx + sd * Math.sin(a) * 44, sy + Math.cos(a) * 44], p2 = [p1[0] + sd * Math.sin(th2) * 42, p1[1] + Math.cos(th2) * 42];
     if (walking) {
