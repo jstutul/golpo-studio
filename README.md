@@ -62,3 +62,6 @@ Files in `src/js/` run in file-name order. A new .js file needs `node build.js` 
 2. Put your key from console.anthropic.com inside it.
 3. Reload the page. Story -> AI prompt -> Write with Claude now uses that key.
 `env.js` is in `.gitignore`, so it is never pushed. Never commit a real key to a public repo.
+
+## Paste story (from any AI tool)
+Story -> "Paste story" tab. Paste text with `Name: dialogue` lines, `Scene 2: place` or `---` for new scenes; other lines become captions. A cast list appears: pick any character, prop, animal or ghost for each speaker and the whole story uses it. Backgrounds are guessed from words (শ্মশান, রাত, বাজার, ...) and can be changed per scene. Code: `src/js/09f-paste.js` (keyword lists at the top).

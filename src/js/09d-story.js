@@ -268,8 +268,15 @@ function storyDialog() {
   const d = $('#dlg');
   d.innerHTML = `<div class="dlg" style="width:100%"><header><h2>Story writer</h2><button class="btn sm" data-x="close">Close</button></header>
   <div class="dlgbody">
-    <div class="tabs" style="padding:0 0 8px"><button class="on" data-stab="script">Write script</button><button data-stab="ai">AI prompt</button><button data-stab="tpl">Templates</button></div>
-    <div id="stScript">
+    <div class="tabs" style="padding:0 0 8px"><button data-stab="paste">Paste story</button><button data-stab="script">Write script</button><button data-stab="ai">AI prompt</button><button data-stab="tpl">Templates</button></div>
+    <div id="stPaste">
+      <p class="hint" style="margin-top:0">Paste a story written in any other AI tool. Write dialogue as <code>Name: words</code>. Other lines become captions. Start a new scene with <code>Scene 2: place</code> or <code>---</code>.</p>
+      <label for="psText" class="hint">Story text</label>
+      <textarea id="psText" rows="12" spellcheck="false" placeholder="Title: ভূতের রাত&#10;&#10;Scene 1: শ্মশান&#10;রাত নেমেছে। রহিম একা হেঁটে যাচ্ছে।&#10;রহিম: এত রাতে এখানে আসা ঠিক হয়নি!&#10;ভূত: আমার জায়গায় কে এসেছে?"></textarea>
+      <div class="row" style="margin:6px 0"><button class="btn sm" id="psRead">Read story</button></div>
+      <div id="psCast"></div>
+    </div>
+    <div id="stScript" hidden>
       <p class="hint" style="margin-top:0">Write like a screenplay. One line per thing. Characters and props get a short id so you can use them below. <button class="btn sm" id="stEx">Load example</button></p>
       <label for="stText" class="hint">Script</label>
       <textarea id="stText" rows="14" spellcheck="false" placeholder="SCENE Village | bg=village dur=10&#10;CHAR rahim=Rahim x=400 enter=left&#10;rahim [happy]: Hello!"></textarea>
@@ -312,12 +319,14 @@ function storyDialog() {
     <p class="hint" id="stMsg" role="status" style="color:var(--bad,#c0392b)"></p>
   </div>
   <footer><button class="btn" data-x="close">Cancel</button><button class="btn" id="stAdd">Add as new scenes</button><button class="btn primary" id="stReplace">Replace project</button></footer></div>`;
-  d.showModal(); STORY_TAB = 'script';
+  d.showModal(); STORY_TAB = 'paste';
   const msg = t => { $('#stMsg').textContent = t || ''; };
-  d.querySelectorAll('[data-stab]').forEach(b => b.onclick = () => {
-    STORY_TAB = b.dataset.stab; d.querySelectorAll('[data-stab]').forEach(x => x.classList.toggle('on', x === b));
-    $('#stScript').hidden = STORY_TAB !== 'script'; $('#stAi').hidden = STORY_TAB !== 'ai'; $('#stTpl').hidden = STORY_TAB !== 'tpl'; msg('');
-  });
+  const showTab = name => {
+    STORY_TAB = name; d.querySelectorAll('[data-stab]').forEach(x => x.classList.toggle('on', x.dataset.stab === name));
+    $('#stPaste').hidden = name !== 'paste'; $('#stScript').hidden = name !== 'script'; $('#stAi').hidden = name !== 'ai'; $('#stTpl').hidden = name !== 'tpl'; msg('');
+  };
+  d.querySelectorAll('[data-stab]').forEach(b => b.onclick = () => showTab(b.dataset.stab));
+  const paste = pasteInit(d, $, msg); showTab('paste');
   $('#stEx').onclick = () => { $('#stText').value = STORY_EXAMPLE; };
   $('#stCopy').onclick = async () => {
     const txt = storyPrompt($('#stIdea').value.trim(), $('#stScenes').value, $('#stHorror').checked);
@@ -357,7 +366,8 @@ function storyDialog() {
     if (STORY_TAB === 'tpl') { msg('Pick a template above.'); return; }
     const warn = []; let story;
     try {
-      if (STORY_TAB === 'script') { const tx = $('#stText').value.trim(); if (!tx) { msg('Write or load a script first.'); return; } story = parseScript(tx, warn); }
+      if (STORY_TAB === 'paste') { if (!$('#psText').value.trim()) { msg('Paste your story first.'); return; } story = paste.build(); if (!story) { msg('Could not find any scenes in this text.'); return; } }
+      else if (STORY_TAB === 'script') { const tx = $('#stText').value.trim(); if (!tx) { msg('Write or load a script first.'); return; } story = parseScript(tx, warn); }
       else { const tx = $('#stJson').value.trim(); if (!tx) { msg('Paste Claude\'s reply first, or press Write with Claude.'); return; } story = parseStoryJson(tx); }
     } catch (e) { msg('Could not read this: ' + e.message + ' Ask Claude to send the JSON again.'); return; }
     story.__warn = warn;
