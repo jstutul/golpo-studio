@@ -1,0 +1,87 @@
+TITLE কাঠুরে ও জলপরী
+// Golpo Studio script. Paste into: Story -> Write script -> Add / Replace.
+// rahim = Krishok (farmer), jolpori = Rina. Change the names after "=" to use other characters.
+
+SCENE সুন্দর গ্রামের কাঠুরে | bg=village dur=12 fadein
+PROP s=sun x=1100 y=170
+PROP c=cloud x=300 y=150
+PROP h=kutir x=900
+PROP t=tree x=1150
+CHAR rahim=Krishok x=430 enter=left
+TEXT "একটি শিক্ষামূলক রূপকথা" size=60 y=90 color=#ffd23f at=0.3
+rahim [happy,wave]: আমি রহিম। আমি গরিব কাঠুরে, কিন্তু কখনো মিথ্যা বলি না।
+@rahim walk 700
+rahim [happy,stand]: রোজ বনে গিয়ে কাঠ কাটি, বাজারে বেচি। তাতেই আমার সংসার চলে।
+
+SCENE নদীর ধারে বিপদ | bg=river trans=fade dur=12
+PROP t=tree x=1120
+CHAR rahim=Krishok x=450 enter=left
+SFX whoosh
+rahim [happy,stand]: আজ অনেক কাঠ কাটব!
+SFX boing
+@rahim jump
+SFX pop
+rahim [scared,handsup]: হায় হায়! কুঠারটা নদীতে পড়ে গেল!
+@rahim shake
+rahim [sad,cover]: ওটাই তো আমার একমাত্র সম্বল! এখন আমি কী করব?
+@rahim expr cry
+
+SCENE জলপরীর আগমন | bg=river trans=fade dur=14 fx=light
+PROP m=fish x=640 y=520 at=0.5
+CHAR rahim=Krishok x=330
+CHAR jolpori=Rina x=900 flip
+SFX ding
+@jolpori appear
+jolpori [happy,wave]: কাঠুরে, তুমি কাঁদছ কেন? তোমার কী হয়েছে?
+rahim [surprised,stand]: আমার কুঠারটি নদীতে পড়ে গেছে। ওটাই আমার রুটি-রুজির উপায়।
+jolpori [happy,stand]: কেঁদো না। আমি তোমাকে সাহায্য করব।
+@jolpori vanish
+
+SCENE সোনার কুঠার | bg=river trans=fade dur=12 fx=light
+CHAR rahim=Krishok x=330
+CHAR jolpori=Rina x=900 flip
+TEXT "সোনার কুঠার" size=64 y=110 color=#ffd23f at=0.5
+SFX ding
+@jolpori appear
+jolpori [happy,point]: এই নাও, ঝকঝকে সোনার কুঠার। এটাই কি তোমার কুঠার?
+rahim [neutral,stand]: না না! এটি আমার নয়। আমারটা সাধারণ লোহার।
+jolpori [happy,stand]: তুমি সত্যিই সৎ। দাঁড়াও, আরেকটা দেখি।
+@jolpori vanish
+
+SCENE রুপার কুঠার | bg=river trans=fade dur=11 fx=light
+CHAR rahim=Krishok x=330
+CHAR jolpori=Rina x=900 flip
+TEXT "রুপার কুঠার" size=64 y=110 color=#dfe6ee at=0.5
+SFX ding
+@jolpori appear
+jolpori [neutral,point]: তাহলে এই রুপার কুঠারটা কি তোমার?
+rahim [neutral,stand]: না, এটিও আমার নয়।
+@jolpori vanish
+
+SCENE নিজের কুঠার ফিরে পাওয়া | bg=river trans=fade dur=13 fx=light
+CHAR rahim=Krishok x=330
+CHAR jolpori=Rina x=900 flip
+SFX ding
+@jolpori appear
+jolpori [happy,point]: এবার দেখো, এই পুরোনো লোহার কুঠারটা কি তোমার?
+SFX boing
+rahim [laugh,cheer]: হ্যাঁ! হ্যাঁ! এটাই আমার কুঠার!
+@rahim jump
+jolpori [happy,stand]: তুমি সত্যিই সৎ মানুষ। তুমি চাইলে সোনা বা রুপারটা নিতে পারতে, কিন্তু নাওনি।
+
+SCENE সততার পুরস্কার | bg=sunset trans=fade dur=14
+PROP s=sun x=640 y=250
+CHAR rahim=Krishok x=330
+CHAR jolpori=Rina x=900 flip
+SFX bell
+jolpori [happy,wave]: তোমার সততায় আমি খুশি। তিনটি কুঠারই তোমার!
+rahim [surprised,stand]: সত্যিই কি এগুলো সব আমার?
+jolpori [happy,stand]: হ্যাঁ। তবে মনে রেখো, জীবনে কখনো অসৎ হয়ো না।
+rahim [happy,cheer]: অনেক ধন্যবাদ জলপরী! আমি কথা দিলাম।
+SFX clap
+@jolpori vanish
+
+SCENE গল্পের শিক্ষা | bg=sunset trans=fade dur=8 fadeout
+TEXT "সততাই সর্বোৎকৃষ্ট নীতি" size=84 y=260 color=#ffffff at=0.5
+TEXT "লোভ না করে সত্যের পথে চললে সুন্দর পুরস্কার মেলে।" size=42 y=370 color=#ffd23f at=1.5
+SFX bell
