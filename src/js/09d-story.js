@@ -324,11 +324,12 @@ function storyDialog() {
     try { await navigator.clipboard.writeText(txt); msg(''); toast('Instructions copied. Paste them into a Claude chat.', 4000); } catch (e) { $('#stJson').value = txt; $('#stJson').select(); msg('Copy was blocked. The instructions are in the box below, select all and copy them, then clear the box and paste Claude\'s reply.'); }
   };
   let sample = null;
-  const keyGet = () => { try { return localStorage.getItem('golpo_api_key') || ''; } catch (e) { return ''; } };
+  const keyGet = () => { try { return (window.GOLPO_ENV && window.GOLPO_ENV.ANTHROPIC_API_KEY) || localStorage.getItem('golpo_api_key') || ''; } catch (e) { return ''; } };
   const keySet = v => { try { localStorage.setItem('golpo_api_key', v); } catch (e) { /* ignore */ } };
   /* fallback for a page opened on your own computer: call the Anthropic API directly with your own key */
   const apiSample = { json: async (prompt, o) => {
-    const key = ($('#stKey').value || '').trim() || keyGet(); if (!key) throw new Error('Paste your API key first.'); keySet(key);
+    const key = ($('#stKey').value || '').trim() || keyGet(); if (!key) throw new Error('Paste your API key first, or put it in env.js.');
+    if (!(window.GOLPO_ENV && window.GOLPO_ENV.ANTHROPIC_API_KEY === key)) keySet(key);
     const r = await fetch('https://api.anthropic.com/v1/messages', { method: 'POST', signal: o && o.signal,
       headers: { 'content-type': 'application/json', 'x-api-key': key, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' },
       body: JSON.stringify({ model: 'claude-sonnet-5-5', max_tokens: 16000, messages: [{ role: 'user', content: prompt }] }) });
@@ -336,7 +337,7 @@ function storyDialog() {
     const text = (j.content || []).map(b => b.text || '').join(''); $('#stJson').value = text; return parseStoryJson(text);
   } };
   (async () => { try { sample = window.claude && window.claude.use ? await window.claude.use('sample') : null; } catch (e) { sample = null; }
-    if (!sample) { sample = apiSample; $('#stKeyRow').hidden = false; $('#stKey').value = keyGet(); $('#stGenNote').textContent = 'Running on your own computer: paste your Anthropic API key (from console.anthropic.com, it is separate from a claude.ai chat plan) and press the button. The key stays in this browser only. No key? Use the copy button below.'; } })();
+    if (!sample) { sample = apiSample; $('#stKeyRow').hidden = false; $('#stKey').value = (window.GOLPO_ENV && window.GOLPO_ENV.ANTHROPIC_API_KEY) ? '' : keyGet(); if (window.GOLPO_ENV && window.GOLPO_ENV.ANTHROPIC_API_KEY) $('#stKey').placeholder = 'Using the key from env.js'; $('#stGenNote').textContent = 'Running on your own computer: paste your Anthropic API key (from console.anthropic.com, it is separate from a claude.ai chat plan) and press the button. The key stays in this browser only. No key? Use the copy button below.'; } })();
   $('#stGen').onclick = async () => {
     if (!sample) return; const idea = $('#stIdea').value.trim(); if (!idea) { msg('Write a story idea first.'); return; }
     msg(''); const ac = new AbortController(); STORY_ABORT = ac; $('#stGen').disabled = true; $('#stStop').hidden = false; $('#stJson').value = '';

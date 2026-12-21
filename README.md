@@ -56,3 +56,9 @@ Files in `src/js/` run in file-name order. A new .js file needs `node build.js` 
 - Person: add one line in `src/data/characters.js`. For a chador/shawl use `shawl: true` (drapes on shoulders), `shawlHead: true` (covers head), `shawlC: '#ffffff'` (colour). The same options are in the Character builder -> Extras.
 - Props that live in the sky or on water: add a default position in `src/js/06-library.js` (`const pos = {...}`).
 - After any change run `node build.js`.
+
+## API key for "Write with Claude" (local use)
+1. Copy `env.example.js` to `env.js` (same folder as `Golpo Studio.html`).
+2. Put your key from console.anthropic.com inside it.
+3. Reload the page. Story -> AI prompt -> Write with Claude now uses that key.
+`env.js` is in `.gitignore`, so it is never pushed. Never commit a real key to a public repo.
