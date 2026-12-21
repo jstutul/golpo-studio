@@ -1,0 +1,47 @@
+<div class="app">
+  <div class="top">
+    <div class="brand"><h1>Golpo Studio</h1><small>2D cartoon video maker</small></div>
+    <input class="pname" id="pname" type="text" aria-label="Project name" value="My cartoon">
+    <button class="ib" id="btnUndo" title="Undo (Ctrl+Z)" aria-label="Undo"></button>
+    <button class="ib" id="btnRedo" title="Redo (Ctrl+Y)" aria-label="Redo"></button>
+    <span class="sp"></span>
+    <button class="btn" id="btnStory">Story writer</button>
+    <button class="btn" id="btnBoard">Storyboard</button>
+    <button class="btn" id="btnExample">Example story</button>
+    <button class="btn" id="btnHorror">Horror example</button>
+    <button class="btn" id="btnNew" title="Start a new blank video">New</button>
+    <button class="btn" id="btnMine" title="Videos saved in this browser">My projects</button>
+    <button class="btn" id="btnSave" title="Download a project file to keep or share">Save file</button>
+    <button class="btn" id="btnOpen" title="Open a project file from your computer">Open file</button>
+    <button class="btn primary" id="btnExport">Export video</button>
+    <input type="file" id="fileProject" accept=".json,application/json" hidden>
+  </div>
+  <div class="main">
+    <section class="panel lib" aria-label="Library">
+      <div class="tabs" id="libTabs"></div>
+      <div class="scroll" id="libBody"></div>
+    </section>
+    <div class="center">
+      <div class="stagebox"><canvas id="stage" width="1280" height="720" aria-label="Stage"></canvas></div>
+      <section class="panel tlpanel" aria-label="Timeline">
+        <div class="tlhead">
+          <button class="ib" id="btnRew" title="Back to start" aria-label="Back to start"></button>
+          <button class="ib" id="btnPlay" title="Play / pause (Space)" aria-label="Play"></button>
+          <span class="time" id="timeLbl">0:00.0</span>
+          <div class="scenes" id="sceneTabs"></div>
+          <button class="btn sm" id="btnAddScene">+ Scene</button>
+          <span class="sp"></span>
+          <label class="hint" for="zoom">Zoom</label>
+          <input type="range" id="zoom" min="30" max="220" value="90" style="width:90px">
+        </div>
+        <div class="tlscroll" id="tlScroll"><div class="tlinner" id="tl"></div></div>
+      </section>
+    </div>
+    <section class="panel insp" aria-label="Inspector">
+      <header><h2 id="inspTitle">Inspector</h2><span id="inspTools" class="row"></span></header>
+      <div class="scroll" id="inspBody"></div>
+    </section>
+  </div>
+</div>
+<dialog id="dlg"></dialog>
+<input type="file" id="fileAny" hidden>

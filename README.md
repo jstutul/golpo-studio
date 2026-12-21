@@ -1,0 +1,58 @@
+# Golpo Studio (source)
+
+2D cartoon video maker that runs in the browser. No server needed.
+
+## Open it
+- Double-click `index.html` (loads the files in `src/`), or
+- double-click `Golpo Studio.html` (the same app packed into ONE file, works offline).
+
+Recording your own voice with the microphone works in these files in Chrome or Edge on a computer.
+
+## Folders
+```
+index.html               multi-file page for working on the code
+Golpo Studio.html        everything in one file (made by build.js)
+build.js                 node build.js   -> makes the two files above
+src/
+  html/head.html         <title>, fonts
+  html/body.html         page layout (top bar, library, stage, timeline, inspector)
+  css/style.css          all styles
+  data/characters.js     READY-MADE CHARACTERS      <- add new characters here
+  data/props.js          PROPS, ANIMALS, GHOSTS      <- add new props here
+  data/backgrounds.js    BACKGROUNDS                 <- add new backgrounds here
+  js/                    the program itself, one file per part
+```
+
+## Add a new character, prop or background
+1. Open the file in `src/data/`. The top of each file explains the format and has a copy-paste example.
+2. Paste one more entry at the bottom. Save.
+3. Refresh `index.html` in the browser. It shows up in the library, and in the Story writer by name (characters) or id (props, backgrounds).
+4. To update the single file, run `node build.js`.
+
+You do not edit any other file. No list to update.
+
+## What is in `src/js/`
+| file | what it does |
+|---|---|
+| 00-tts-blob.js | offline Bangla computer voice engine (eSpeak-NG), do not edit |
+| 01-core.js | project data, keyframes, undo |
+| 02-draw-char.js, 02b-draw-side.js | how a character is drawn (front view, side view), faces, poses |
+| 03-draw-helpers.js | small drawing helpers for props and backgrounds |
+| 04-render.js | stage drawing, camera, transitions, playback |
+| 05-audio.js, 05b-horror-sfx.js | sound effects, music, lip-sync, voice styles |
+| 06-library.js | left panel, character builder, scene buttons |
+| 07-inspector.js | right panel |
+| 07b-voices.js | computer voices for each character |
+| 08-timeline.js | timeline |
+| 09-io.js | save, open, My projects, video export |
+| 09b, 09c | the two example stories |
+| 09d-story.js | Story writer (script, AI prompt, templates) |
+| 09e-extras.js | built-in music, watermark, subtitles file, storyboard |
+
+Files in `src/js/` run in file-name order. A new .js file needs `node build.js` once so `index.html` lists it. Start a file name with `_` to leave it out.
+
+## Adding animals, houses and chador/saree characters
+- Animal or house (a prop): copy one block in `src/data/props.js` (see "Animals" and "Houses" sections), change id/name/size and the drawing code. Origin = bottom-centre; draw upward (negative y). Helpers: `P, ell, rr, rect, eyeDot, leg, curve, win, door`.
+- Person: add one line in `src/data/characters.js`. For a chador/shawl use `shawl: true` (drapes on shoulders), `shawlHead: true` (covers head), `shawlC: '#ffffff'` (colour). The same options are in the Character builder -> Extras.
+- Props that live in the sky or on water: add a default position in `src/js/06-library.js` (`const pos = {...}`).
+- After any change run `node build.js`.

@@ -1,0 +1,73 @@
+<!-- Golpo Studio (multi-file). Run "node build.js" after adding a NEW .js file. Editing existing files needs no build. -->
+<title>Golpo Studio</title>
+<meta name="claude:search" content="A 2D cartoon video maker that runs in the browser. Build characters, place props and backgrounds, animate with a timeline and keyframes, add recorded voice with automatic lip-sync and Bangla subtitles, then export a video. Similar to Vyond, Animaker or Powtoon.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="src/css/style.css">
+<div class="app">
+  <div class="top">
+    <div class="brand"><h1>Golpo Studio</h1><small>2D cartoon video maker</small></div>
+    <input class="pname" id="pname" type="text" aria-label="Project name" value="My cartoon">
+    <button class="ib" id="btnUndo" title="Undo (Ctrl+Z)" aria-label="Undo"></button>
+    <button class="ib" id="btnRedo" title="Redo (Ctrl+Y)" aria-label="Redo"></button>
+    <span class="sp"></span>
+    <button class="btn" id="btnStory">Story writer</button>
+    <button class="btn" id="btnBoard">Storyboard</button>
+    <button class="btn" id="btnExample">Example story</button>
+    <button class="btn" id="btnHorror">Horror example</button>
+    <button class="btn" id="btnNew" title="Start a new blank video">New</button>
+    <button class="btn" id="btnMine" title="Videos saved in this browser">My projects</button>
+    <button class="btn" id="btnSave" title="Download a project file to keep or share">Save file</button>
+    <button class="btn" id="btnOpen" title="Open a project file from your computer">Open file</button>
+    <button class="btn primary" id="btnExport">Export video</button>
+    <input type="file" id="fileProject" accept=".json,application/json" hidden>
+  </div>
+  <div class="main">
+    <section class="panel lib" aria-label="Library">
+      <div class="tabs" id="libTabs"></div>
+      <div class="scroll" id="libBody"></div>
+    </section>
+    <div class="center">
+      <div class="stagebox"><canvas id="stage" width="1280" height="720" aria-label="Stage"></canvas></div>
+      <section class="panel tlpanel" aria-label="Timeline">
+        <div class="tlhead">
+          <button class="ib" id="btnRew" title="Back to start" aria-label="Back to start"></button>
+          <button class="ib" id="btnPlay" title="Play / pause (Space)" aria-label="Play"></button>
+          <span class="time" id="timeLbl">0:00.0</span>
+          <div class="scenes" id="sceneTabs"></div>
+          <button class="btn sm" id="btnAddScene">+ Scene</button>
+          <span class="sp"></span>
+          <label class="hint" for="zoom">Zoom</label>
+          <input type="range" id="zoom" min="30" max="220" value="90" style="width:90px">
+        </div>
+        <div class="tlscroll" id="tlScroll"><div class="tlinner" id="tl"></div></div>
+      </section>
+    </div>
+    <section class="panel insp" aria-label="Inspector">
+      <header><h2 id="inspTitle">Inspector</h2><span id="inspTools" class="row"></span></header>
+      <div class="scroll" id="inspBody"></div>
+    </section>
+  </div>
+</div>
+<dialog id="dlg"></dialog>
+<input type="file" id="fileAny" hidden>
+<script src="src/js/00-tts-blob.js"></script>
+<script src="src/js/01-core.js"></script>
+<script src="src/js/02-draw-char.js"></script>
+<script src="src/js/02b-draw-side.js"></script>
+<script src="src/js/03-draw-helpers.js"></script>
+<script src="src/data/backgrounds.js"></script>
+<script src="src/data/characters.js"></script>
+<script src="src/data/props.js"></script>
+<script src="src/js/04-render.js"></script>
+<script src="src/js/05-audio.js"></script>
+<script src="src/js/05b-horror-sfx.js"></script>
+<script src="src/js/06-library.js"></script>
+<script src="src/js/07-inspector.js"></script>
+<script src="src/js/07b-voices.js"></script>
+<script src="src/js/08-timeline.js"></script>
+<script src="src/js/09-io.js"></script>
+<script src="src/js/09b-episode.js"></script>
+<script src="src/js/09c-horror-episode.js"></script>
+<script src="src/js/09d-story.js"></script>
+<script src="src/js/09e-extras.js"></script>
