@@ -7,10 +7,10 @@ function drawCharSide(ctx, c, o) {
   const t = o.t || 0, m = clamp(o.mouth || 0, 0, 1), expr = o.expr || 'neutral';
   const bt = BODY[c.body] || BODY.normal, bw = bt.bw;
   const amp = o.run ? .8 : .5, ph = o.dist != null ? o.dist * Math.PI / (216 * Math.sin(amp) * .88 * bt.h * (o.sc || 1)) : t * 9;
-  const sw = Math.sin(ph), cs = Math.cos(ph), aN = sw * amp, legL = 108, skin = c.skin, dark = shade(skin, -26);
-  const hipY = -legL * Math.cos(aN), dy = hipY + 108, sway = sw * 5;
+  const sw = Math.sin(ph), cs = Math.cos(ph), aN = o.rig ? 0 : sw * amp, legL = 108, skin = c.skin, dark = shade(skin, -26);
+  const hipY = -legL * Math.cos(aN), dy = hipY + 108, sway = o.rig ? 0 : sw * 5; const RG = o.rig, DG = Math.PI / 180;
   const pantsCol = c.bottom === 'pants' ? c.botC : skin;
-  ctx.save(); ctx.scale(bt.h, bt.h); ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+  ctx.save(); if (RG) ctx.translate(RG.x || 0, RG.y || 0); ctx.scale(bt.h, bt.h); ctx.lineJoin = 'round'; ctx.lineCap = 'round';
   if (expr === 'scared') ctx.translate(Math.sin(t * 45) * 2.2, 0);
 
   /* legs: far leg first, near leg second */
@@ -23,7 +23,14 @@ function drawCharSide(ctx, c, o) {
     if (c.bottom === 'shorts') limbPoly(ctx, [[0, hipY], [kx * .9, hipY + (ky - hipY) * .95]], 24, far ? shade(c.botC, -24) : c.botC);
     ctx.beginPath(); ctx.ellipse(fx + 10, fy - 2, 19, 9, 0, 0, Math.PI * 2); fs(ctx, far ? shade(c.shoes || '#2a2a2a', -14) : (c.shoes || '#2a2a2a'), 3.5);
   };
-  leg(-aN, true); leg(aN, false);
+  const rleg = (th, kb, far) => {
+    th *= DG; const kx = Math.sin(th) * 54, ky = hipY + Math.cos(th) * 54, sh = th - kb * DG, fx = kx + Math.sin(sh) * 54, fy = ky + Math.cos(sh) * 54;
+    const col = far ? shade(pantsCol, -24) : pantsCol;
+    limbPoly(ctx, [[0, hipY], [kx, ky], [fx, fy]], 22, col);
+    if (c.bottom === 'shorts') limbPoly(ctx, [[0, hipY], [kx * .9, hipY + (ky - hipY) * .95]], 24, far ? shade(c.botC, -24) : c.botC);
+    ctx.beginPath(); ctx.ellipse(fx + 10, fy - 2, 19, 9, 0, 0, Math.PI * 2); fs(ctx, far ? shade(c.shoes || '#2a2a2a', -14) : (c.shoes || '#2a2a2a'), 3.5);
+  };
+  if (RG) { rleg(RG.tf, RG.kf, true); rleg(RG.tn, RG.kn, false); } else { leg(-aN, true); leg(aN, false); }
 
   /* lower cloth */
   if (c.bottom === 'lungi') {
@@ -35,10 +42,10 @@ function drawCharSide(ctx, c, o) {
   }
 
   /* upper body, lowered and leaned with the stride */
-  ctx.translate(0, dy); ctx.translate(0, -108); ctx.rotate(o.run ? .16 : .05); ctx.translate(0, 108);
+  ctx.translate(0, dy); ctx.translate(0, -108); ctx.rotate(RG ? (RG.lean || 0) * DG : (o.run ? .16 : .05)); ctx.translate(0, 108);
   const top = -210, tw = 21 * bw + 5, armCol = c.top === 'saree' ? c.col2 : c.topC;
   const arm = (s, far) => {
-    const sx = 0, sy = -194, p1 = [sx + Math.sin(s) * 44, sy + Math.cos(s) * 44], s2 = s + .45 + Math.max(0, Math.sin(s)) * .35, p2 = [p1[0] + Math.sin(s2) * 42, p1[1] + Math.cos(s2) * 42];
+    const sx = 0, sy = -194; if (RG) s = (far ? RG.fn : RG.an) * DG; const p1 = [sx + Math.sin(s) * 44, sy + Math.cos(s) * 44], s2 = RG ? s + (far ? RG.fk : RG.ak) * DG : s + .45 + Math.max(0, Math.sin(s)) * .35, p2 = [p1[0] + Math.sin(s2) * 42, p1[1] + Math.cos(s2) * 42];
     limbPoly(ctx, [[sx, sy], p1, p2], 17, far ? shade(skin, -26) : skin);
     limbPoly(ctx, [[sx, sy], p1], 19, far ? shade(armCol, -26) : armCol);
     ctx.beginPath(); ctx.arc(p2[0], p2[1], 10.5, 0, Math.PI * 2); fs(ctx, far ? dark : skin, 3.5);

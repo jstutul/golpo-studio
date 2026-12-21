@@ -76,6 +76,7 @@ async function keepCurrent() { if (S.p.pid || hasContent(S.p)) { const had = !!S
 async function loadProjectData(p, si) {
   S.assets.clear();
   for (const id of assetIdsOf(p)) { const r = await idbGet('asset:' + id); if (r && r.blob) await addAsset(r.kind, r.blob, r.name, id); }
+  (p.acts || []).forEach(a => { if (a && a.id && !BACTS.some(x => x.id === a.id && !x.custom)) { a.custom = true; registerAction(a); } });
   S.p = p; S.si = clamp(si || 0, 0, p.scenes.length - 1); S.t = 0; S.sel = null; S.selKey = null; S.selClip = null; S.undo = []; S.redo = [];
   $('#pname').value = S.p.name; renderLibrary(); refreshAll(); updateUndoBtns(); markDirty();
 }

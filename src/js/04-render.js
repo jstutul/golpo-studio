@@ -57,7 +57,7 @@ function drawObject(ctx, sc, o, t) {
   ctx.save(); ctx.translate(ev.x, ev.y); ctx.rotate(ev.r * Math.PI / 180); const f = flipFactor(o, t); ctx.scale(ev.s * f, ev.s); ctx.globalAlpha = clamp(ev.o, 0, 1);
   if (o.kind === 'char') {
     const st = stateAt(o, t);
-    drawChar(ctx, o.char, { t, pose: st.pose, expr: st.expr, mouth: mouthAt(sc, o, t), walk: ev.spd > 14 && st.pose === 'stand', dist: pathDist(o, t), sc: ev.s, run: ev.spd > 330, shape: shapeAt(sc, o, t) });
+    drawChar(ctx, o.char, { t, pt: t - st.t, pose: st.pose, expr: st.expr, mouth: mouthAt(sc, o, t), walk: ev.spd > 14 && st.pose === 'stand', dist: pathDist(o, t), sc: ev.s, run: ev.spd > 330, shape: shapeAt(sc, o, t) });
   } else if (o.kind === 'prop') propById(o.key).draw(ctx, t);
   else if (o.kind === 'image') {
     const a = S.assets.get(o.asset);

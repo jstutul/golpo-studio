@@ -1,0 +1,18 @@
+TITLE অ্যাকশন ডেমো
+// Poses that move: act_cycle, act_moto, act_kick, act_umbrella, act_bagwalk, act_phone, act_tea, act_dance
+// Use them in a script with:  @name pose act_cycle   (and  @name pose stand  to stop)
+SCENE সাইকেল চালানো | bg=street dur=7 fadein
+CHAR rahim=Rahim x=-150
+TEXT "সাইকেল চালানো" size=60 y=90 color=#ffd23f at=0.2
+@rahim pose act_cycle
+@rahim move 1450
+SCENE ফুটবল কিক | bg=playground trans=fade dur=5
+CHAR mina=Mina x=420
+@mina pose act_kick
+SCENE ছাতা মাথায় | bg=rain trans=fade dur=7
+CHAR karim=Karim x=-150
+@karim pose act_umbrella
+@karim move 1400
+SCENE নাচ | bg=street trans=fade dur=5 fadeout
+CHAR rina=Rina x=640
+@rina pose act_dance

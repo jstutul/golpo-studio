@@ -45,6 +45,7 @@ function armAngles(pose, side, t, walking, ph, m) {
 
 function drawChar(ctx, c, o) {
   o = o || {};
+  { const A = actByPose(o.pose); if (A) { drawActionChar(ctx, c, A, o); return; } }
   if (o.walk && (o.pose || 'stand') === 'stand') { drawCharSide(ctx, c, o); return; }
   const t = o.t || 0, pose = o.pose || 'stand', expr = o.expr || 'neutral', m = clamp(o.mouth || 0, 0, 1), walk = !!o.walk;
   const bt = BODY[c.body] || BODY.normal, bw = bt.bw;

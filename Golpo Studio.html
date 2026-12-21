@@ -156,6 +156,7 @@ video{max-width:100%;border-radius:8px;background:#000}
     <button class="ib" id="btnRedo" title="Redo (Ctrl+Y)" aria-label="Redo"></button>
     <span class="sp"></span>
     <button class="btn" id="btnStory">Story writer</button>
+    <button class="btn" id="btnAction">Action maker</button>
     <button class="btn" id="btnBoard">Storyboard</button>
     <button class="btn" id="btnExample">Example story</button>
     <button class="btn" id="btnHorror">Horror example</button>
@@ -386,6 +387,7 @@ function armAngles(pose, side, t, walking, ph, m) {
 
 function drawChar(ctx, c, o) {
   o = o || {};
+  { const A = actByPose(o.pose); if (A) { drawActionChar(ctx, c, A, o); return; } }
   if (o.walk && (o.pose || 'stand') === 'stand') { drawCharSide(ctx, c, o); return; }
   const t = o.t || 0, pose = o.pose || 'stand', expr = o.expr || 'neutral', m = clamp(o.mouth || 0, 0, 1), walk = !!o.walk;
   const bt = BODY[c.body] || BODY.normal, bw = bt.bw;
@@ -635,10 +637,10 @@ function drawCharSide(ctx, c, o) {
   const t = o.t || 0, m = clamp(o.mouth || 0, 0, 1), expr = o.expr || 'neutral';
   const bt = BODY[c.body] || BODY.normal, bw = bt.bw;
   const amp = o.run ? .8 : .5, ph = o.dist != null ? o.dist * Math.PI / (216 * Math.sin(amp) * .88 * bt.h * (o.sc || 1)) : t * 9;
-  const sw = Math.sin(ph), cs = Math.cos(ph), aN = sw * amp, legL = 108, skin = c.skin, dark = shade(skin, -26);
-  const hipY = -legL * Math.cos(aN), dy = hipY + 108, sway = sw * 5;
+  const sw = Math.sin(ph), cs = Math.cos(ph), aN = o.rig ? 0 : sw * amp, legL = 108, skin = c.skin, dark = shade(skin, -26);
+  const hipY = -legL * Math.cos(aN), dy = hipY + 108, sway = o.rig ? 0 : sw * 5; const RG = o.rig, DG = Math.PI / 180;
   const pantsCol = c.bottom === 'pants' ? c.botC : skin;
-  ctx.save(); ctx.scale(bt.h, bt.h); ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+  ctx.save(); if (RG) ctx.translate(RG.x || 0, RG.y || 0); ctx.scale(bt.h, bt.h); ctx.lineJoin = 'round'; ctx.lineCap = 'round';
   if (expr === 'scared') ctx.translate(Math.sin(t * 45) * 2.2, 0);
 
   /* legs: far leg first, near leg second */
@@ -651,7 +653,14 @@ function drawCharSide(ctx, c, o) {
     if (c.bottom === 'shorts') limbPoly(ctx, [[0, hipY], [kx * .9, hipY + (ky - hipY) * .95]], 24, far ? shade(c.botC, -24) : c.botC);
     ctx.beginPath(); ctx.ellipse(fx + 10, fy - 2, 19, 9, 0, 0, Math.PI * 2); fs(ctx, far ? shade(c.shoes || '#2a2a2a', -14) : (c.shoes || '#2a2a2a'), 3.5);
   };
-  leg(-aN, true); leg(aN, false);
+  const rleg = (th, kb, far) => {
+    th *= DG; const kx = Math.sin(th) * 54, ky = hipY + Math.cos(th) * 54, sh = th - kb * DG, fx = kx + Math.sin(sh) * 54, fy = ky + Math.cos(sh) * 54;
+    const col = far ? shade(pantsCol, -24) : pantsCol;
+    limbPoly(ctx, [[0, hipY], [kx, ky], [fx, fy]], 22, col);
+    if (c.bottom === 'shorts') limbPoly(ctx, [[0, hipY], [kx * .9, hipY + (ky - hipY) * .95]], 24, far ? shade(c.botC, -24) : c.botC);
+    ctx.beginPath(); ctx.ellipse(fx + 10, fy - 2, 19, 9, 0, 0, Math.PI * 2); fs(ctx, far ? shade(c.shoes || '#2a2a2a', -14) : (c.shoes || '#2a2a2a'), 3.5);
+  };
+  if (RG) { rleg(RG.tf, RG.kf, true); rleg(RG.tn, RG.kn, false); } else { leg(-aN, true); leg(aN, false); }
 
   /* lower cloth */
   if (c.bottom === 'lungi') {
@@ -663,10 +672,10 @@ function drawCharSide(ctx, c, o) {
   }
 
   /* upper body, lowered and leaned with the stride */
-  ctx.translate(0, dy); ctx.translate(0, -108); ctx.rotate(o.run ? .16 : .05); ctx.translate(0, 108);
+  ctx.translate(0, dy); ctx.translate(0, -108); ctx.rotate(RG ? (RG.lean || 0) * DG : (o.run ? .16 : .05)); ctx.translate(0, 108);
   const top = -210, tw = 21 * bw + 5, armCol = c.top === 'saree' ? c.col2 : c.topC;
   const arm = (s, far) => {
-    const sx = 0, sy = -194, p1 = [sx + Math.sin(s) * 44, sy + Math.cos(s) * 44], s2 = s + .45 + Math.max(0, Math.sin(s)) * .35, p2 = [p1[0] + Math.sin(s2) * 42, p1[1] + Math.cos(s2) * 42];
+    const sx = 0, sy = -194; if (RG) s = (far ? RG.fn : RG.an) * DG; const p1 = [sx + Math.sin(s) * 44, sy + Math.cos(s) * 44], s2 = RG ? s + (far ? RG.fk : RG.ak) * DG : s + .45 + Math.max(0, Math.sin(s)) * .35, p2 = [p1[0] + Math.sin(s2) * 42, p1[1] + Math.cos(s2) * 42];
     limbPoly(ctx, [[sx, sy], p1, p2], 17, far ? shade(skin, -26) : skin);
     limbPoly(ctx, [[sx, sy], p1], 19, far ? shade(armCol, -26) : armCol);
     ctx.beginPath(); ctx.arc(p2[0], p2[1], 10.5, 0, Math.PI * 2); fs(ctx, far ? dark : skin, 3.5);
@@ -762,6 +771,91 @@ function drawCharSide(ctx, c, o) {
   ctx.restore();
 }
 
+/* ===== Actions: reusable body animations (ride a bike, kick a ball, walk with an umbrella, ...) =====
+   An action is a pose that moves. Every action shows up in the "Pose from here on" list of any character,
+   so you can make it once and give it to any character.
+   Angles are in degrees. 0 = hanging straight down, positive = towards the way the character faces.
+   Parameters:  an/ak  near arm: shoulder angle / elbow bend      fn/fk  far arm
+                tn/kn  near leg: thigh angle / knee bend           tf/kf  far leg
+                lean   body leans forward     x, y  move the whole body (y negative = up)
+   Define an action either with keys:  keys:[{t:0, an:..., ...}, {t:.4, ...}]  (the pose between keys is smooth)
+   or with code:  fn: t => ({ an: ..., kn: ... }). Props can be held or placed:  props:[{key:'umbrella', attach:'hn', x:0, y:0}]
+   attach: hn near hand, hf far hand, fn near foot, ff far foot, or leave out to place it next to the body. */
+const BACTS = [];
+const ACT_DEF = { an: 5, ak: 8, fn: 5, fk: 8, tn: 0, kn: 0, tf: 0, kf: 0, lean: 0, x: 0, y: 0 };
+const ACT_FIELDS = Object.keys(ACT_DEF);
+const ACT_NAMES = { an: 'Near arm: shoulder', ak: 'Near arm: elbow', fn: 'Far arm: shoulder', fk: 'Far arm: elbow', tn: 'Near leg: thigh', kn: 'Near leg: knee', tf: 'Far leg: thigh', kf: 'Far leg: knee', lean: 'Body lean', x: 'Body forward/back', y: 'Body up/down' };
+const ACT_RANGE = { an: [-60, 180], ak: [-20, 150], fn: [-60, 180], fk: [-20, 150], tn: [-70, 110], kn: [0, 150], tf: [-70, 110], kf: [0, 150], lean: [-40, 50], x: [-80, 80], y: [-80, 80] };
+
+function actPoseId(a) { return 'act_' + a.id; }
+function actByPose(p) { return typeof p === 'string' && p.startsWith('act_') ? BACTS.find(a => actPoseId(a) === p) || null : null; }
+function registerAction(a) {
+  const i = BACTS.findIndex(x => x.id === a.id); if (i >= 0) BACTS[i] = a; else BACTS.push(a);
+  POSES[actPoseId(a)] = a.name;
+}
+function BACTS_ADD() { Array.prototype.slice.call(arguments).forEach(registerAction); }
+
+function actTime(a, pt) { const d = a.dur || 1; return a.loop === false ? clamp(pt, 0, d) : (((pt % d) + d) % d); }
+function actInterp(keys, t, dur, loop, fields, defs) {
+  const ks = keys.slice().sort((x, y) => x.t - y.t); if (!ks.length) return {};
+  const g = (k, f) => k[f] != null ? k[f] : (defs[f] != null ? defs[f] : 0);
+  let a, b; const first = ks[0], last = ks[ks.length - 1];
+  if (ks.length === 1) { a = b = first; }
+  else if (t <= first.t) { if (loop) { a = { ...last, t: last.t - dur }; b = first; } else a = b = first; }
+  else if (t >= last.t) { if (loop) { a = last; b = { ...first, t: first.t + dur }; } else a = b = last; }
+  else for (let i = 0; i < ks.length - 1; i++) if (t >= ks[i].t && t <= ks[i + 1].t) { a = ks[i]; b = ks[i + 1]; break; }
+  const u = b.t === a.t ? 0 : clamp((t - a.t) / (b.t - a.t), 0, 1), e = u * u * (3 - 2 * u), out = {};
+  fields.forEach(f => { const x = g(a, f), y = g(b, f); out[f] = x + (y - x) * e; }); return out;
+}
+function actPoseAt(a, pt) {
+  const t = actTime(a, pt);
+  if (a.fn) return { ...ACT_DEF, ...a.fn(t, a) };
+  return { ...ACT_DEF, ...actInterp(a.keys || [], t, a.dur || 1, a.loop !== false, ACT_FIELDS, ACT_DEF) };
+}
+function actBake(a, n) { /* turn a code action into editable keys */
+  if (!a.fn) return JSON.parse(JSON.stringify(a.keys || []));
+  n = n || 8; const d = a.dur || 1, out = []; for (let i = 0; i < n; i++) { const t = d * i / n, p = actPoseAt(a, t), k = { t: +t.toFixed(3) }; ACT_FIELDS.forEach(f => { k[f] = Math.round(p[f]); }); out.push(k); } return out;
+}
+function actJoints(R, h) {
+  const D = Math.PI / 180, L = (R.lean || 0) * D, piv = [0, -108], dx = 0, dy = -194 + 108;
+  const S0 = [piv[0] + dx * Math.cos(L) - dy * Math.sin(L), piv[1] + dx * Math.sin(L) + dy * Math.cos(L)];
+  const hand = (u, f) => { const p1 = [S0[0] + Math.sin(u * D) * 44, S0[1] + Math.cos(u * D) * 44]; return [p1[0] + Math.sin((u + f) * D) * 42, p1[1] + Math.cos((u + f) * D) * 42]; };
+  const foot = (th, kb) => { const k = [Math.sin(th * D) * 54, -108 + Math.cos(th * D) * 54], s = (th - kb) * D; return [k[0] + Math.sin(s) * 54 + 10, k[1] + Math.cos(s) * 54 - 2]; };
+  const off = p => [(p[0] + (R.x || 0)) * h, (p[1] + (R.y || 0)) * h];
+  return { hn: off(hand(R.an, R.ak)), hf: off(hand(R.fn, R.fk)), fn: off(foot(R.tn, R.kn)), ff: off(foot(R.tf, R.kf)) };
+}
+function actPropPose(pr, pt, a, J) {
+  const t = actTime(a, pt); let x = pr.x || 0, y = pr.y || 0, rot = pr.rot || 0, s = pr.s == null ? 1 : pr.s;
+  if (pr.mv) { const m = pr.mv, u = clamp((t - (m.t0 || 0)) / Math.max(.05, (m.t1 == null ? a.dur : m.t1) - (m.t0 || 0)), 0, 1), e = u * u * (3 - 2 * u); x += ((m.x2 || 0) - x) * e; y += ((m.y2 || 0) - y) * e - (m.arc || 0) * Math.sin(Math.PI * u); rot += (m.spin || 0) * 360 * u; }
+  else if (pr.fn) { const q = pr.fn(t); x = q.x == null ? x : q.x; y = q.y == null ? y : q.y; rot = q.rot == null ? rot : q.rot; }
+  if (pr.attach && J[pr.attach]) { x += J[pr.attach][0]; y += J[pr.attach][1]; }
+  return { x, y, rot, s };
+}
+function drawActionChar(ctx, c, a, o) {
+  const pt = o.pt || 0, R = actPoseAt(a, pt), bt = BODY[c.body] || BODY.normal, J = actJoints(R, bt.h);
+  const list = (a.props || []).filter(pr => PROPS.some(q => q.id === pr.key)).map(pr => ({ pr, p: actPropPose(pr, pt, a, J) }));
+  const dr = layer => list.filter(x => (x.pr.layer || 'front') === layer).forEach(({ pr, p }) => {
+    ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot * Math.PI / 180); ctx.scale(p.s, p.s); propById(pr.key).draw(ctx, actTime(a, pt)); ctx.restore();
+  });
+  dr('back'); drawCharSide(ctx, c, { ...o, rig: R, walk: false }); dr('front');
+}
+
+/* ---- the user's own actions are kept in this browser, and also inside every project that was saved with them ---- */
+function loadMyActions() {
+  try { const l = JSON.parse(localStorage.getItem('golpo_actions') || '[]'); (Array.isArray(l) ? l : []).forEach(a => { if (a && a.id && a.name) { a.custom = true; registerAction(a); } }); } catch (e) { /* ignore */ }
+}
+function saveMyActions() {
+  const mine = BACTS.filter(a => a.custom && !a.fn);
+  try { localStorage.setItem('golpo_actions', JSON.stringify(mine)); } catch (e) { /* ignore */ }
+  if (typeof S !== 'undefined' && S.p) S.p.acts = JSON.parse(JSON.stringify(mine));
+}
+function removeAction(a) {
+  const i = BACTS.indexOf(a); if (i >= 0) BACTS.splice(i, 1); delete POSES[actPoseId(a)];
+  (typeof S !== 'undefined' && S.p ? S.p.scenes : []).forEach(sc => sc.objs.forEach(o => (o.states || []).forEach(st => { if (st.pose === actPoseId(a)) st.pose = 'stand'; })));
+  saveMyActions();
+}
+loadMyActions();
+
 /* ===== Drawing helpers used by the characters, props and backgrounds in src/data/ ===== */
 /* The three lists below are filled by src/data/characters.js, props.js and backgrounds.js */
 const PROPS = [], BGS = [];
@@ -814,6 +908,82 @@ function ik2(x1, y1, x2, y2, l1, l2, dir) {
   return [x1 + Math.cos(a + (dir || 1) * k) * l1, y1 + Math.sin(a + (dir || 1) * k) * l1];
 }
 function limb2(c, p, q, r, w, col, edge) { c.lineCap = 'round'; c.lineJoin = 'round'; c.strokeStyle = INK; c.lineWidth = w + 5; c.beginPath(); c.moveTo(p[0], p[1]); c.lineTo(q[0], q[1]); c.lineTo(r[0], r[1]); c.stroke(); c.strokeStyle = col; c.lineWidth = w; c.stroke(); c.lineCap = 'butt'; }
+
+/* ================================================================
+   BACTS  (poses that move; they appear in "Pose from here on" for every character)
+   ----------------------------------------------------------------
+   You can make your own with the "Action maker" button in the app, or write one here.
+   Copy the JSON from the Action maker ("Copy code") and paste it inside BACTS_ADD( ... ) at the bottom.
+   See the top of js/02c-actions.js for what every number means.
+   ================================================================ */
+
+/* helpers for code actions: say where hands and feet should be (character space: x forward, y up is negative)
+   and get the joint angles back */
+const _R2D = 180 / Math.PI;
+function actSolve(o) {
+  const bx = o.x || 0, by = o.y || 0, lean = o.lean || 0, L = lean / _R2D;
+  const sh = [bx + 86 * Math.sin(L), by - 108 - 86 * Math.cos(L)];
+  const arm = tg => { if (!tg) return null; const e = ik2(sh[0], sh[1], tg[0], tg[1], 44, 42, 1), u = Math.atan2(e[0] - sh[0], e[1] - sh[1]), v = Math.atan2(tg[0] - e[0], tg[1] - e[1]); return [u * _R2D, (v - u) * _R2D]; };
+  const leg = tg => { if (!tg) return null; const hx = bx, hy = by - 108, k = ik2(hx, hy, tg[0] - 10, tg[1] + 2, 54, 54, -1), th = Math.atan2(k[0] - hx, k[1] - hy), s = Math.atan2(tg[0] - 10 - k[0], tg[1] + 2 - k[1]); return [th * _R2D, (th - s) * _R2D]; };
+  const out = { x: bx, y: by, lean }, an = arm(o.handN), fn = arm(o.handF), tn = leg(o.footN), tf = leg(o.footF);
+  if (an) { out.an = an[0]; out.ak = an[1]; } if (fn) { out.fn = fn[0]; out.fk = fn[1]; }
+  if (tn) { out.tn = tn[0]; out.kn = tn[1]; } if (tf) { out.tf = tf[0]; out.kf = tf[1]; }
+  return out;
+}
+
+BACTS_ADD(
+  { id: 'cycle', name: 'Ride a bicycle', dur: 2 * Math.PI / 7, loop: true,
+    props: [{ key: 'bicycle', x: 10, y: 0, layer: 'back' }],
+    fn(t) {
+      const a = t * 7, pn = [10 + 8 + Math.cos(a) * 20, -36 + Math.sin(a) * 20], pf = [10 + 8 + Math.cos(a + Math.PI) * 20, -36 + Math.sin(a + Math.PI) * 20];
+      return actSolve({ x: -10, y: 8, lean: 28, handN: [10 + 52, -96], handF: [10 + 50, -96], footN: [pn[0] + 6, pn[1] - 2], footF: [pf[0] + 6, pf[1] - 2] });
+    } },
+  { id: 'moto', name: 'Ride a motorbike', dur: 2 * Math.PI / 14, loop: true,
+    props: [{ key: 'motorbike', x: 0, y: 0, layer: 'back' }],
+    fn() { return actSolve({ x: -20, y: 6, lean: 14, handN: [66, -110], handF: [64, -112], footN: [20, -44], footF: [14, -46] }); } },
+  { id: 'kick', name: 'Kick a football', dur: 1.6, loop: false,
+    props: [{ key: 'football', x: 72, y: 0, layer: 'front', mv: { t0: .55, t1: 1.6, x2: 520, y2: 0, arc: 150, spin: 4 } }],
+    keys: [
+      { t: 0, an: 10, ak: 15, fn: 10, fk: 15, tn: 0, kn: 0, tf: 0, kf: 0, lean: 0 },
+      { t: .3, an: 40, ak: 20, fn: -35, fk: 30, tn: -35, kn: 70, tf: 5, kf: 5, lean: -4 },
+      { t: .5, an: 55, ak: 20, fn: -45, fk: 30, tn: 52, kn: 12, tf: 4, kf: 4, lean: 6 },
+      { t: .7, an: 50, ak: 25, fn: -30, fk: 30, tn: 72, kn: 0, tf: 3, kf: 3, lean: 10 },
+      { t: 1.2, an: 15, ak: 15, fn: 10, fk: 15, tn: 5, kn: 5, tf: 0, kf: 0, lean: 0 }
+    ] },
+  { id: 'umbrella', name: 'Walk holding an umbrella', dur: .8, loop: true,
+    props: [{ key: 'umbrella', attach: 'hn', x: 0, y: 4, rot: -12, layer: 'front' }],
+    fn(t) {
+      const s = Math.sin(t / .8 * 2 * Math.PI), c = Math.cos(t / .8 * 2 * Math.PI);
+      return { an: 65, ak: 35, fn: 5 - s * 28, fk: 20, tn: s * 28, kn: Math.max(0, -c) * 38, tf: -s * 28, kf: Math.max(0, c) * 38, y: -Math.abs(c) * 3, lean: 2 };
+    } },
+  { id: 'bagwalk', name: 'Walk carrying a bag', dur: .8, loop: true,
+    props: [{ key: 'bag', attach: 'hn', x: 12, y: 52, s: .55, layer: 'front' }],
+    fn(t) {
+      const s = Math.sin(t / .8 * 2 * Math.PI), c = Math.cos(t / .8 * 2 * Math.PI);
+      return { an: 6, ak: 8, fn: -s * 30, fk: 20, tn: s * 28, kn: Math.max(0, -c) * 38, tf: -s * 28, kf: Math.max(0, c) * 38, y: -Math.abs(c) * 3 };
+    } },
+  { id: 'phone', name: 'Talk on the phone', dur: 2, loop: true,
+    props: [{ key: 'phone', attach: 'hn', x: -6, y: 42, rot: -10, s: .8, layer: 'front' }],
+    keys: [
+      { t: 0, an: 130, ak: 80, fn: 8, fk: 10, lean: 0, y: 0 },
+      { t: 1, an: 128, ak: 84, fn: 18, fk: 30, lean: 1, y: -1 }
+    ] },
+  { id: 'tea', name: 'Drink tea', dur: 3, loop: true,
+    props: [{ key: 'tea', attach: 'hn', x: 4, y: 4, s: .8, layer: 'front' }],
+    keys: [
+      { t: 0, an: 40, ak: 70, fn: 8, fk: 10 },
+      { t: .9, an: 105, ak: 115, fn: 8, fk: 10, lean: 3 },
+      { t: 1.8, an: 105, ak: 115, fn: 8, fk: 10, lean: 3 },
+      { t: 2.6, an: 40, ak: 70, fn: 8, fk: 10 }
+    ] },
+  { id: 'dance', name: 'Dance', dur: .8, loop: true,
+    keys: [
+      { t: 0, an: 160, ak: 20, fn: 40, fk: 90, tn: 12, kn: 25, tf: -12, kf: 5, lean: -4, y: 0 },
+      { t: .2, an: 150, ak: 10, fn: 60, fk: 80, tn: 0, kn: 0, tf: 0, kf: 0, lean: 0, y: -10 },
+      { t: .4, an: 40, ak: 90, fn: 160, fk: 20, tn: -12, kn: 5, tf: 12, kf: 25, lean: 4, y: 0 },
+      { t: .6, an: 60, ak: 80, fn: 150, fk: 10, tn: 0, kn: 0, tf: 0, kf: 0, lean: 0, y: -10 }
+    ] }
+);
 
 /* ================================================================
    BACKGROUNDS  (scene backgrounds)
@@ -1739,6 +1909,30 @@ PROPS.push(
   } }
 );
 
+/* ---- Bikes without a rider (used by the "Ride" actions; wheels spin with the time they get) ---- */
+PROPS.push(
+  { id: 'bicycle', name: 'Bicycle (spinning wheels)', w: 190, h: 120, draw(c, t) {
+    const a = (t || 0) * 7;
+    wheel(c, -60, -36, 36, -a * 1.2); wheel(c, 60, -36, 36, -a * 1.2);
+    c.lineCap = 'round'; c.strokeStyle = INK; c.lineWidth = 7; c.beginPath(); c.moveTo(-60, -36); c.lineTo(-14, -76); c.lineTo(36, -76); c.lineTo(60, -36); c.moveTo(-14, -76); c.lineTo(8, -36); c.lineTo(-60, -36); c.moveTo(36, -76); c.lineTo(42, -96); c.moveTo(34, -96); c.lineTo(54, -96); c.stroke();
+    c.strokeStyle = '#e8453c'; c.lineWidth = 4; c.beginPath(); c.moveTo(-60, -36); c.lineTo(-14, -76); c.lineTo(36, -76); c.lineTo(60, -36); c.stroke(); c.lineCap = 'butt';
+    c.beginPath(); rr(c, -34, -92, 26, 9, 4); P(c, '#2b2f3a', 3);
+    const px = 8 + Math.cos(a) * 20, py = -36 + Math.sin(a) * 20; c.beginPath(); rr(c, px - 6, py - 4, 22, 8, 3); P(c, '#555', 3);
+  } },
+  { id: 'motorbike', name: 'Motorbike (spinning wheels)', w: 230, h: 130, draw(c, t) {
+    const a = (t || 0) * 14, sh = Math.sin((t || 0) * 38) * 1.2;
+    c.save(); c.translate(0, sh);
+    wheel(c, -74, -34, 34, -a); wheel(c, 74, -34, 34, -a);
+    c.lineCap = 'round'; c.strokeStyle = INK; c.lineWidth = 9; c.beginPath(); c.moveTo(74, -34); c.lineTo(52, -98); c.lineTo(66, -110); c.stroke(); c.lineCap = 'butt';
+    c.beginPath(); c.moveTo(-74, -34); c.lineTo(-30, -66); c.lineTo(30, -56); c.lineTo(60, -34); c.lineWidth = 8; c.strokeStyle = INK; c.stroke();
+    c.beginPath(); c.moveTo(-26, -84); c.quadraticCurveTo(10, -122, 54, -104); c.lineTo(56, -76); c.lineTo(-22, -64); c.closePath(); P(c, '#d92f2f', 4);
+    c.beginPath(); rr(c, -44, -102, 52, 13, 6); P(c, '#2b2f3a', 3);
+    c.beginPath(); rr(c, -10, -66, 52, 32, 8); P(c, '#6b7280', 4);
+    c.beginPath(); c.moveTo(60, -118); c.lineTo(86, -108); c.lineTo(80, -94); c.lineTo(62, -98); c.closePath(); P(c, '#fff3b0', 3);
+    c.restore();
+  } }
+);
+
 /* ===== Stage rendering, selection, pointer editing, playback ===== */
 const stage = $('#stage'), sctx = stage.getContext('2d');
 const FONT = '"Hind Siliguri","Noto Sans Bengali","Inter",sans-serif';
@@ -1798,7 +1992,7 @@ function drawObject(ctx, sc, o, t) {
   ctx.save(); ctx.translate(ev.x, ev.y); ctx.rotate(ev.r * Math.PI / 180); const f = flipFactor(o, t); ctx.scale(ev.s * f, ev.s); ctx.globalAlpha = clamp(ev.o, 0, 1);
   if (o.kind === 'char') {
     const st = stateAt(o, t);
-    drawChar(ctx, o.char, { t, pose: st.pose, expr: st.expr, mouth: mouthAt(sc, o, t), walk: ev.spd > 14 && st.pose === 'stand', dist: pathDist(o, t), sc: ev.s, run: ev.spd > 330, shape: shapeAt(sc, o, t) });
+    drawChar(ctx, o.char, { t, pt: t - st.t, pose: st.pose, expr: st.expr, mouth: mouthAt(sc, o, t), walk: ev.spd > 14 && st.pose === 'stand', dist: pathDist(o, t), sc: ev.s, run: ev.spd > 330, shape: shapeAt(sc, o, t) });
   } else if (o.kind === 'prop') propById(o.key).draw(ctx, t);
   else if (o.kind === 'image') {
     const a = S.assets.get(o.asset);
@@ -2610,6 +2804,106 @@ async function dialogueAction(a) {
   }
 }
 
+/* ===== Action maker: build your own moving poses and give them to any character ===== */
+let AM = null;
+const AM_ATTACH = { '': 'Placed beside the body', hn: 'Held in near hand', hf: 'Held in far hand', fn: 'On near foot', ff: 'On far foot' };
+function amFresh() { const k = { t: 0 }; ACT_FIELDS.forEach(f => { k[f] = ACT_DEF[f]; }); return { id: '', name: 'My action', dur: 1.2, loop: true, keys: [k], props: [], custom: true }; }
+function amClone(a) { const b = { id: '', name: a.name + ' copy', dur: a.dur || 1, loop: a.loop !== false, keys: actBake(a), props: JSON.parse(JSON.stringify((a.props || []).map(p => { const q = { ...p }; delete q.fn; return q; }))), custom: true }; b.keys.forEach(k => ACT_FIELDS.forEach(f => { if (k[f] == null) k[f] = ACT_DEF[f]; })); return b; }
+function amClean(a) { const o = { id: a.id, name: a.name, dur: +a.dur, loop: !!a.loop, keys: a.keys.map(k => { const q = { t: +(+k.t).toFixed(3) }; ACT_FIELDS.forEach(f => { q[f] = Math.round(+k[f] * 10) / 10; }); return q; }), props: (a.props || []).map(p => { const q = { key: p.key, layer: p.layer || 'front' }; ['attach'].forEach(f => { if (p[f]) q[f] = p[f]; }); ['x', 'y', 'rot'].forEach(f => { if (+p[f]) q[f] = +p[f]; }); if (p.s != null && +p.s !== 1) q.s = +p.s; if (p.mv) q.mv = { ...p.mv }; return q; }) }; return o; }
+
+function actionMaker() {
+  if (S.playing) stopPlay();
+  const o = selObj(), char = o && o.kind === 'char' ? o.char : { ...defaultChar(), ...CHAR_PRESETS[0].c };
+  AM = { a: amFresh(), key: 0, t: 0, play: true, t0: performance.now(), char, raf: 0 };
+  const d = $('#dlg');
+  d.innerHTML = `<div class="dlg" style="width:100%"><header><h2>Action maker</h2><button class="btn sm" data-x="close">Close</button></header>
+  <div class="dlgbody"><div style="display:flex;gap:16px;flex-wrap:wrap;align-items:flex-start">
+    <div style="flex:0 1 300px;min-width:0;max-width:100%">
+      <canvas id="amc" width="440" height="420" style="width:100%;max-width:440px;border:1px solid var(--line);border-radius:8px;background:#eaf3f7"></canvas>
+      <div class="row" style="gap:8px;margin-top:6px"><button class="btn sm" id="amPlay">Pause</button><input type="range" id="amT" min="0" max="1.2" step="0.01" value="0" aria-label="Preview time" style="flex:1"><span class="hint" id="amTv">0.00s</span></div>
+      <p class="hint">The preview uses ${o && o.kind === 'char' ? 'the character you selected' : 'a sample character (select a character on the stage first to preview with it)'}.</p>
+    </div>
+    <div id="amPanel" style="flex:1 1 320px;min-width:0"></div>
+  </div></div>
+  <footer><button class="btn" id="amUse">Use on selected character</button><button class="btn" id="amCopy">Copy code</button><button class="btn primary" id="amSave">Save action</button></footer></div>`;
+  d.showModal();
+  amPanel(); amLoop();
+  d.onclick = amClick; d.oninput = amInput; d.onchange = amInput;
+  $('#amPlay').onclick = () => { AM.play = !AM.play; AM.t0 = performance.now() - AM.t * 1000; $('#amPlay').textContent = AM.play ? 'Pause' : 'Play'; };
+  $('#amT').oninput = e => { AM.play = false; $('#amPlay').textContent = 'Play'; AM.t = +e.target.value; amDraw(); };
+  $('#amUse').onclick = () => { const s = amSave(true); if (!s) return; const ob = selObj(); if (!ob || ob.kind !== 'char') { toast('Saved. Click a character on the stage, then press this again.', 4500); return; } commit(); setState(ob, S.t, { pose: actPoseId(s) }); refreshAll(); markDirty(); toast('"' + s.name + '" starts at the playhead. Set the pose to Stand to stop it.', 5000); };
+  $('#amSave').onclick = () => { const s = amSave(false); if (s) toast('Saved "' + s.name + '". Find it under "Pose from here on".', 4500); };
+  $('#amCopy').onclick = async () => { const a = amClean({ ...AM.a, id: AM.a.id || (AM.a.name.toLowerCase().replace(/[^a-z0-9]+/g, '') || 'action') }); const txt = 'BACTS_ADD(' + JSON.stringify(a, null, 1) + ');'; try { await navigator.clipboard.writeText(txt); toast('Code copied. Paste it into src/data/actions.js to keep it in the project files.', 5000); } catch (e) { toast('Copy was blocked by the browser.'); } };
+}
+function amSave(quiet) {
+  const a = AM.a, nm = (a.name || '').trim(); if (!nm) { toast('Give the action a name first.'); return null; }
+  if (!a.id) a.id = 'u' + Date.now().toString(36);
+  const c = amClean(a); c.custom = true; registerAction(c); saveMyActions(); markDirty(); a.saved = true; amPanel(); if (!quiet) refreshAll(); else renderInspector(); return c;
+}
+function amCurKey() { return AM.a.keys[AM.key] || AM.a.keys[0]; }
+function amPanel() {
+  const a = AM.a, k = amCurKey(), el = $('#amPanel'); if (!el) return;
+  const starts = BACTS.map(x => `<option value="${x.id}">${pEsc(x.name)}</option>`).join('');
+  $('#amT').max = a.dur; 
+  el.innerHTML = `
+  <div class="row" style="gap:8px;flex-wrap:wrap"><div class="field" style="flex:2;min-width:150px"><label for="amName">Action name</label><input type="text" id="amName" data-am="name" value="${pEsc(a.name)}"></div>
+    <div class="field" style="flex:1;min-width:120px"><label for="amStart">Start from</label><select id="amStart" data-am="start"><option value="">Blank</option>${starts}</select></div></div>
+  <div class="row" style="gap:12px;flex-wrap:wrap;margin-bottom:6px"><div class="field" style="width:160px"><label for="amDur">Length (s)</label><input type="number" id="amDur" data-am="dur" min=".3" max="30" step=".1" value="${a.dur}"></div>
+    <label class="hint row" style="gap:5px"><input type="checkbox" data-am="loop" ${a.loop ? 'checked' : ''}> repeat again and again</label></div>
+  <div class="sec"><h3>Key poses</h3><p class="hint" style="margin:0 0 6px">A key pose is the body at one moment. The action moves smoothly from one key pose to the next.</p>
+    <div class="chips">${a.keys.map((q, i) => `<button class="chip ${i === AM.key ? 'on' : ''}" data-am="pickkey" data-i="${i}">${(+q.t).toFixed(2)}s</button>`).join('')}<button class="chip" data-am="addkey">+ Key</button>${a.keys.length > 1 ? '<button class="chip" data-am="delkey">Delete key</button>' : ''}</div>
+    <div class="field" style="width:190px;margin-top:6px"><label for="amKt">This key's time (s)</label><input type="number" id="amKt" data-am="keyt" min="0" step=".05" value="${(+k.t).toFixed(2)}" ${AM.key === 0 && a.keys.length > 0 && +k.t === 0 ? '' : ''}></div></div>
+  <div class="sec"><h3>Body</h3>${ACT_FIELDS.map(f => `<div class="row" style="gap:8px;margin:2px 0"><label class="hint" style="width:150px" for="am_${f}">${ACT_NAMES[f]}</label><input type="range" id="am_${f}" data-amf="${f}" min="${ACT_RANGE[f][0]}" max="${ACT_RANGE[f][1]}" step="1" value="${Math.round(k[f])}" style="flex:1;min-width:0"><span class="hint" id="amv_${f}" style="width:34px;text-align:right">${Math.round(k[f])}</span></div>`).join('')}</div>
+  <div class="sec"><h3>Things in the action (ball, bike, umbrella...)</h3>
+    ${(a.props || []).map((p, i) => `<div style="border:1px solid var(--line);border-radius:8px;padding:8px;margin:6px 0">
+      <div class="row" style="gap:6px;flex-wrap:wrap"><select data-ap="${i}" data-pf="key" aria-label="Prop">${PROPS.map(q => `<option value="${q.id}" ${q.id === p.key ? 'selected' : ''}>${pEsc(q.name)}</option>`).join('')}</select>
+      <select data-ap="${i}" data-pf="attach" aria-label="Where">${Object.entries(AM_ATTACH).map(([v, n]) => `<option value="${v}" ${(p.attach || '') === v ? 'selected' : ''}>${n}</option>`).join('')}</select>
+      <select data-ap="${i}" data-pf="layer" aria-label="Layer"><option value="front" ${p.layer !== 'back' ? 'selected' : ''}>In front</option><option value="back" ${p.layer === 'back' ? 'selected' : ''}>Behind</option></select>
+      <button class="btn sm danger" data-am="delprop" data-i="${i}">Remove</button></div>
+      <div class="row" style="gap:6px;flex-wrap:wrap;margin-top:6px">${[['x', 'Right'], ['y', 'Down'], ['s', 'Size'], ['rot', 'Turn°']].map(([f, n]) => `<label class="hint">${n} <input type="number" data-ap="${i}" data-pf="${f}" step="${f === 's' ? '.1' : '5'}" value="${p[f] != null ? p[f] : (f === 's' ? 1 : 0)}" style="width:62px"></label>`).join('')}</div>
+      <details style="margin-top:6px"><summary class="hint">It moves (like a kicked ball)</summary><div class="row" style="gap:6px;flex-wrap:wrap;margin-top:6px"><label class="hint"><input type="checkbox" data-ap="${i}" data-pf="mvon" ${p.mv ? 'checked' : ''}> moves</label>
+      ${[['x2', 'To right'], ['y2', 'To down'], ['t0', 'From (s)'], ['t1', 'To (s)'], ['arc', 'Arc up'], ['spin', 'Spins']].map(([f, n]) => `<label class="hint">${n} <input type="number" data-ap="${i}" data-pm="${f}" step="${f === 't0' || f === 't1' || f === 'spin' ? '.1' : '10'}" value="${p.mv && p.mv[f] != null ? p.mv[f] : 0}" style="width:62px"></label>`).join('')}</div></details></div>`).join('') || '<p class="hint">Nothing yet.</p>'}
+    <button class="btn sm" data-am="addprop">+ Add a thing</button></div>
+  ${a.saved ? '<p class="hint">Saved. Press "Save action" again after more changes.</p>' : ''}
+  ${(() => { const ex = BACTS.find(x => x.id === a.id && x.custom); return ex ? '<button class="btn sm danger" data-am="delaction">Delete this action</button>' : ''; })()}`;
+  $('#amStart').value = '';
+}
+function amLoop() {
+  if (!AM) return; const cv = $('#amc'); if (!cv || !document.body.contains(cv)) { AM = null; return; }
+  if (AM.play) { const d = AM.a.dur || 1; let t = (performance.now() - AM.t0) / 1000; if (AM.a.loop === false) { if (t > d + .6) { AM.t0 = performance.now(); t = 0; } AM.t = Math.min(t, d); } else AM.t = t % d; $('#amT').value = AM.t; }
+  amDraw(); AM.raf = requestAnimationFrame(amLoop);
+}
+function amDraw() {
+  const cv = $('#amc'); if (!cv || !AM) return; const g = cv.getContext('2d'); g.clearRect(0, 0, cv.width, cv.height);
+  g.fillStyle = '#eaf3f7'; g.fillRect(0, 0, cv.width, cv.height); g.fillStyle = '#cfe3d4'; g.fillRect(0, 372, cv.width, 60);
+  g.save(); g.translate(150, 372); g.scale(.78, .78); try { drawActionChar(g, AM.char, AM.a, { t: AM.t, pt: AM.t, expr: 'happy' }); } catch (e) { /* ignore half-filled values */ } g.restore();
+  const tv = $('#amTv'); if (tv) tv.textContent = AM.t.toFixed(2) + 's';
+}
+function amInput(e) {
+  const t = e.target; if (!AM || !t) return; const a = AM.a;
+  if (t.dataset.amf) { const f = t.dataset.amf, v = +t.value; amCurKey()[f] = v; const sp = $('#amv_' + f); if (sp) sp.textContent = Math.round(v); AM.play = false; AM.t = +amCurKey().t; $('#amPlay').textContent = 'Play'; $('#amT').value = AM.t; amDraw(); return; }
+  if (t.dataset.ap != null) {
+    const p = a.props[+t.dataset.ap]; if (!p) return;
+    if (t.dataset.pf === 'mvon') { p.mv = t.checked ? { x2: 200, y2: 0, t0: 0, t1: a.dur, arc: 0, spin: 0 } : null; if (e.type === 'change') amPanel(); return; }
+    if (t.dataset.pm) { if (!p.mv) p.mv = { x2: 0, y2: 0, t0: 0, t1: a.dur, arc: 0, spin: 0 }; p.mv[t.dataset.pm] = +t.value; return; }
+    const f = t.dataset.pf; p[f] = (f === 'key' || f === 'attach' || f === 'layer') ? t.value : +t.value; return;
+  }
+  const m = t.dataset.am; if (!m) return;
+  if (m === 'name') a.name = t.value; else if (m === 'dur') { a.dur = Math.max(.3, +t.value || 1); $('#amT').max = a.dur; } else if (m === 'loop') a.loop = t.checked;
+  else if (m === 'keyt') { amCurKey().t = Math.max(0, +t.value || 0); }
+  else if (m === 'start' && t.value && e.type === 'change') { const src = BACTS.find(x => x.id === t.value); if (src) { const keep = a.name; AM.a = amClone(src); AM.a.name = keep === 'My action' ? src.name + ' (mine)' : keep; AM.key = 0; AM.t = 0; amPanel(); $('#amT').value = 0; } }
+}
+function amClick(e) {
+  const b = e.target.closest('[data-am]'); if (!b || !AM) return; const m = b.dataset.am, a = AM.a;
+  if (m === 'pickkey') { AM.key = +b.dataset.i; AM.play = false; AM.t = +amCurKey().t; $('#amPlay').textContent = 'Play'; $('#amT').value = AM.t; amPanel(); amDraw(); }
+  else if (m === 'addkey') { const t = AM.play ? AM.t : AM.t, cur = actPoseAt({ ...a, loop: a.loop }, Math.min(t, a.dur)), k = { t: +Math.min(a.dur, Math.max(0, AM.t)).toFixed(2) }; ACT_FIELDS.forEach(f => { k[f] = Math.round(cur[f]); }); if (a.keys.some(q => Math.abs(q.t - k.t) < .02)) k.t = +Math.min(a.dur, k.t + .2).toFixed(2); a.keys.push(k); a.keys.sort((x, y) => x.t - y.t); AM.key = a.keys.indexOf(k); AM.play = false; AM.t = k.t; $('#amPlay').textContent = 'Play'; amPanel(); amDraw(); }
+  else if (m === 'delkey') { if (a.keys.length > 1) { a.keys.splice(AM.key, 1); AM.key = Math.max(0, AM.key - 1); amPanel(); } }
+  else if (m === 'addprop') { a.props.push({ key: PROPS.some(q => q.id === 'football') ? 'football' : PROPS[0].id, x: 60, y: 0, layer: 'front' }); amPanel(); }
+  else if (m === 'delprop') { a.props.splice(+b.dataset.i, 1); amPanel(); }
+  else if (m === 'delaction') { const ex = BACTS.find(x => x.id === a.id && x.custom); if (ex) { removeAction(ex); AM.a = amFresh(); AM.key = 0; amPanel(); refreshAll(); toast('Action deleted.'); } }
+}
+$('#btnAction').addEventListener('click', actionMaker);
+
 /* ===== Timeline: rows, keyframes, clips, scrubbing, playhead ===== */
 const LBL = 148;
 function laneAssign(clips) {
@@ -2783,6 +3077,7 @@ async function keepCurrent() { if (S.p.pid || hasContent(S.p)) { const had = !!S
 async function loadProjectData(p, si) {
   S.assets.clear();
   for (const id of assetIdsOf(p)) { const r = await idbGet('asset:' + id); if (r && r.blob) await addAsset(r.kind, r.blob, r.name, id); }
+  (p.acts || []).forEach(a => { if (a && a.id && !BACTS.some(x => x.id === a.id && !x.custom)) { a.custom = true; registerAction(a); } });
   S.p = p; S.si = clamp(si || 0, 0, p.scenes.length - 1); S.t = 0; S.sel = null; S.selKey = null; S.selClip = null; S.undo = []; S.redo = [];
   $('#pname').value = S.p.name; renderLibrary(); refreshAll(); updateUndoBtns(); markDirty();
 }

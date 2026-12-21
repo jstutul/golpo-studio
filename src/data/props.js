@@ -708,3 +708,27 @@ PROPS.push(
     c.restore();
   } }
 );
+
+/* ---- Bikes without a rider (used by the "Ride" actions; wheels spin with the time they get) ---- */
+PROPS.push(
+  { id: 'bicycle', name: 'Bicycle (spinning wheels)', w: 190, h: 120, draw(c, t) {
+    const a = (t || 0) * 7;
+    wheel(c, -60, -36, 36, -a * 1.2); wheel(c, 60, -36, 36, -a * 1.2);
+    c.lineCap = 'round'; c.strokeStyle = INK; c.lineWidth = 7; c.beginPath(); c.moveTo(-60, -36); c.lineTo(-14, -76); c.lineTo(36, -76); c.lineTo(60, -36); c.moveTo(-14, -76); c.lineTo(8, -36); c.lineTo(-60, -36); c.moveTo(36, -76); c.lineTo(42, -96); c.moveTo(34, -96); c.lineTo(54, -96); c.stroke();
+    c.strokeStyle = '#e8453c'; c.lineWidth = 4; c.beginPath(); c.moveTo(-60, -36); c.lineTo(-14, -76); c.lineTo(36, -76); c.lineTo(60, -36); c.stroke(); c.lineCap = 'butt';
+    c.beginPath(); rr(c, -34, -92, 26, 9, 4); P(c, '#2b2f3a', 3);
+    const px = 8 + Math.cos(a) * 20, py = -36 + Math.sin(a) * 20; c.beginPath(); rr(c, px - 6, py - 4, 22, 8, 3); P(c, '#555', 3);
+  } },
+  { id: 'motorbike', name: 'Motorbike (spinning wheels)', w: 230, h: 130, draw(c, t) {
+    const a = (t || 0) * 14, sh = Math.sin((t || 0) * 38) * 1.2;
+    c.save(); c.translate(0, sh);
+    wheel(c, -74, -34, 34, -a); wheel(c, 74, -34, 34, -a);
+    c.lineCap = 'round'; c.strokeStyle = INK; c.lineWidth = 9; c.beginPath(); c.moveTo(74, -34); c.lineTo(52, -98); c.lineTo(66, -110); c.stroke(); c.lineCap = 'butt';
+    c.beginPath(); c.moveTo(-74, -34); c.lineTo(-30, -66); c.lineTo(30, -56); c.lineTo(60, -34); c.lineWidth = 8; c.strokeStyle = INK; c.stroke();
+    c.beginPath(); c.moveTo(-26, -84); c.quadraticCurveTo(10, -122, 54, -104); c.lineTo(56, -76); c.lineTo(-22, -64); c.closePath(); P(c, '#d92f2f', 4);
+    c.beginPath(); rr(c, -44, -102, 52, 13, 6); P(c, '#2b2f3a', 3);
+    c.beginPath(); rr(c, -10, -66, 52, 32, 8); P(c, '#6b7280', 4);
+    c.beginPath(); c.moveTo(60, -118); c.lineTo(86, -108); c.lineTo(80, -94); c.lineTo(62, -98); c.closePath(); P(c, '#fff3b0', 3);
+    c.restore();
+  } }
+);
