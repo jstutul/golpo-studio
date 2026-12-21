@@ -16,7 +16,7 @@ const PL_BG = [
 const PL_SFX = [['thunder', /বজ্র|বিদ্যুৎ|thunder/i], ['owl', /পেঁচা|owl/i], ['creak', /দরজা|creak|door/i], ['howl', /শিয়াল|কুকুর.*ডাক|howl/i], ['wail', /চিৎকার|আর্তনাদ|wail|scream/i], ['bell', /ঘণ্টা|bell/i], ['clap', /হাততালি|clap/i]];
 const PL_HORROR_BG = ['graveyard', 'hauntedhill', 'darkforest', 'tantrikhut'];
 const PL_BY_WORD = [
-  [/তান্ত্রিক|tantrik/i, 'c', 'Tantrik'], [/ভূত|প্রেত|bhoot|ghost/i, 'p', 'ghost'], [/জিন|jinn/i, 'p', 'jinn'], [/মামদো|mamdo/i, 'p', 'mamdo'],
+  [/তান্ত্রিক|tantrik/i, 'c', 'Tantrik'], [/পরী|fairy/i, 'c', 'Rina'], [/কাঠুরে|কাঠুরিয়া/, 'c', 'Krishok (farmer)'], [/ভূত|প্রেত|bhoot|ghost/i, 'p', 'ghost'], [/জিন|jinn/i, 'p', 'jinn'], [/মামদো|mamdo/i, 'p', 'mamdo'],
   [/বাঘ|tiger/i, 'p', 'tiger'], [/সিংহ|lion/i, 'p', 'lion'], [/হাতি|elephant/i, 'p', 'elephant'], [/বানর|বান্দর|monkey/i, 'p', 'monkey'],
   [/তোতা|parrot/i, 'p', 'parrot'], [/সাপ|snake/i, 'p', 'snake'], [/ভালুক|bear/i, 'p', 'bear'], [/কুমির|crocodile/i, 'p', 'crocodile'],
   [/মা$|আম্মু|ammu|^maa?$/i, 'c', 'Ammu'], [/বাবা|আব্বু|abbu|baba/i, 'c', 'Abbu'], [/দাদি|নানি|dadi|nani/i, 'c', 'Dadi'], [/দাদু|নানা|dadu/i, 'c', 'Dadu'],
@@ -40,17 +40,74 @@ function plainGuessExpr(t) {
   return 'neutral';
 }
 
+
+/* ---- story written as prose: He said, "..." ---- */
+const PL_SPEECH = 'বলল|বললেন|বলে উঠল|বলে উঠলেন|জিজ্ঞেস করল|জিজ্ঞেস করলেন|জিজ্ঞাসা করল|উত্তর দিল|চিৎকার করে উঠল|চেঁচিয়ে উঠল|জানতে চাইল|বলতে লাগল|said|asked|replied|shouted';
+const PL_SP_RE = new RegExp('(?:' + PL_SPEECH + ')'), PL_SP_END = new RegExp('(?:' + PL_SPEECH + ')\\s*[,，:：]?\\s*$');
+const PL_STOP = new Set(['এবার', 'তখন', 'হঠাৎ', 'একদিন', 'তারপর', 'এরপর', 'পরে', 'পর', 'আবার', 'কিন্তু', 'তবে', 'সেদিন', 'তাহলে', 'আর', 'এক', 'কিছুক্ষণ', 'প্রতিদিন', 'অবশেষে', 'তাই', 'যখন', 'এখন', 'তারপরে', 'এমন', 'then', 'suddenly', 'again']);
+const PL_PRON = new Set(['সে', 'তিনি', 'ও', 'উনি', 'he', 'she', 'He', 'She']);
+function plSubject(seg) {
+  const w = String(seg).replace(/["“”‘’,，।!?]/g, ' ').trim().split(/\s+/).filter(Boolean);
+  for (const x of w) { if (PL_PRON.has(x)) return { pron: true }; if (!PL_STOP.has(x)) return { name: x }; }
+  return null;
+}
+function plCollectNames(text) {
+  const cnt = {};
+  String(text).replace(/["“][^"”]*["”]/g, ' " ').split(/[।\n]/).forEach(sen => {
+    const m = PL_SP_RE.exec(sen); if (!m) return;
+    let sub = plSubject(sen.slice(0, m.index));
+    if (!sub) { const after = sen.slice(m.index + m[0].length).trim().split(/\s+/)[0]; if (after && !PL_STOP.has(after) && !PL_PRON.has(after)) sub = { name: after.replace(/[,.]/g, '') }; }
+    if (sub && sub.name && sub.name.length > 1) cnt[sub.name] = (cnt[sub.name] || 0) + 1;
+  });
+  return Object.keys(cnt);
+}
+function plCtxExpr(s) {
+  if (/অবাক|surpris/i.test(s)) return 'surprised'; if (/কাঁদ|দুঃখ|কান্না|sad/i.test(s)) return 'sad'; if (/ভয়|কাঁপ|scared/i.test(s)) return 'scared';
+  if (/রাগ|angry/i.test(s)) return 'angry'; if (/আনন্দ|খুশি|হেসে|মুচকি|happy|smil/i.test(s)) return 'happy'; return null;
+}
+
 function plainParse(text) {
   const plan = { title: '', scenes: [], speakers: [] }; let cur = null; const sp = {};
   const open = (name, head) => { cur = { name: name || ('Scene ' + (plan.scenes.length + 1)), head: head || '', items: [], bg: null }; plan.scenes.push(cur); return cur; };
   const lines = String(text || '').split(/\r?\n/);
-  lines.forEach(raw0 => {
+  const known = plCollectNames(text), matchKnown = w => known.find(k => String(w).startsWith(k)) || null;
+  let pending = null, pendingCtx = '', lastSubject = null, lastSp = [];
+  const BAD = /[।!?,，"“”:：]/;
+  const prose = (line, sc) => {
+    const qs = [...line.matchAll(/["“]([^"”]+)["”]/g)];
+    if (!qs.length) {
+      const mv = PL_SP_END.exec(line);
+      if (mv) { const sub = plSubject(line.slice(0, mv.index)); const who = !sub ? null : (sub.pron ? lastSubject : (matchKnown(sub.name) || sub.name)); if (who) { pending = who; pendingCtx = line; lastSubject = who; return true; } }
+      const sub = plSubject(line); if (sub && sub.name) { const k = matchKnown(sub.name); if (k) lastSubject = k; }
+      pending = null; return false;
+    }
+    let pos = 0;
+    qs.forEach((q, qi) => {
+      const pre = line.slice(pos, q.index), end = q.index + q[0].length, post = line.slice(end, qi + 1 < qs.length ? qs[qi + 1].index : undefined); pos = end;
+      let who = null, ctx = pre;
+      const mv = PL_SP_RE.exec(pre);
+      if (mv) { const sub = plSubject(pre.slice(0, mv.index)); if (sub) who = sub.pron ? lastSubject : (matchKnown(sub.name) || sub.name); }
+      if (!who) { const pm = new RegExp('^\\s*[,，]?\\s*(?:' + PL_SPEECH + ')\\s+(\\S+)').exec(post); if (pm) { const w = pm[1].replace(/[।,.]/g, ''); if (!PL_STOP.has(w) && !PL_PRON.has(w)) who = matchKnown(w) || w; ctx += ' ' + post; } }
+      if (!who && pending) { who = pending; ctx = pendingCtx + ' ' + pre; }
+      if (!who) who = lastSp.find(x => x !== lastSubject) || lastSp[0] || lastSubject || known[0] || null;
+      const t = q[1].trim();
+      if (!who) { sc.items.push({ t: 'narr', text: t }); return; }
+      sp[who] = (sp[who] || 0) + 1; lastSp = [who].concat(lastSp.filter(x => x !== who)).slice(0, 3); lastSubject = who; pending = null;
+      sc.items.push({ t: 'say', who, text: t, expr: plCtxExpr(ctx) || plainGuessExpr(t) });
+    });
+    const tail = PL_SP_END.exec(line); if (tail && !/["”]\s*$/.test(line)) { pending = lastSubject; pendingCtx = line; }
+    return true;
+  };
+  lines.forEach((raw0, idx, arr) => {
+    const prevBlank = idx === 0 || !arr[idx - 1].trim(), nextBlank = idx === arr.length - 1 || !arr[idx + 1].trim();
     let line = raw0.replace(/[*_`]+/g, '').replace(/^\s*(?:[-•>]\s+|\d+[.)]\s+)/, '').trim(); if (!line) return;
     let m;
     if ((m = /^(?:title|শিরোনাম|গল্পের নাম)\s*[:：]\s*(.+)$/i.exec(line))) { plan.title = m[1].trim(); return; }
     if (/^[-=~#]{3,}$/.test(line)) { cur = null; return; }
+    if (!plan.title && !plan.scenes.length && line.length < 60 && !BAD.test(line) && nextBlank && !/^(?:scene|সিন|দৃশ্য)/i.test(line)) { plan.title = line; return; }
     if ((m = /^#{1,4}\s*(.+)$/.exec(raw0.trim()))) { if (!plan.title && !plan.scenes.length) { plan.title = m[1].replace(/[*_]/g, '').trim(); return; } open(m[1].replace(/[*_]/g, '').trim(), m[1]); return; }
     if ((m = /^(?:scene|সিন|দৃশ্য|অংশ|পর্ব|chapter|part)\s*[\d০-৯]*\s*[:：\-–.]?\s*(.*)$/i.exec(line)) && line.length < 90 && !/[:：].+[:：]/.test(line)) { open(m[1].trim(), m[1]); return; }
+    if (plan.scenes.length && line.length <= 36 && !BAD.test(line) && prevBlank && nextBlank && !/^\d+$/.test(line)) { open(line, line); pending = null; return; }
     const d = /^([^:：\n"“”.,!?।]{1,28}?)\s*(?:[\(\[（]([^\)\]）]{1,30})[\)\]）])?\s*[:：]\s*(.+)$/.exec(line);
     if (d && !/^\d+$/.test(d[1].trim()) && d[1].trim().split(/\s+/).length <= 3) {
       const who = d[1].trim(); const sc = cur || open();
@@ -59,7 +116,7 @@ function plainParse(text) {
       let expr = null; if (d[2]) { const e = d[2].trim().toLowerCase(); expr = EXPRS[e] ? e : (/scared|ভয়/.test(e) ? 'scared' : /laugh|হাস/.test(e) ? 'laugh' : /angry|রাগ/.test(e) ? 'angry' : /sad|দুঃখ|কান্না/.test(e) ? 'sad' : /surpris|অবাক/.test(e) ? 'surprised' : /happy|খুশি/.test(e) ? 'happy' : null); }
       sp[who] = (sp[who] || 0) + 1; sc.items.push({ t: 'say', who, text: t, expr: expr || plainGuessExpr(t) }); return;
     }
-    (cur || open()).items.push({ t: 'narr', text: line });
+    { const sc = cur || open(); if (/["“]/.test(line) || PL_SP_END.test(line) || lastSubject !== null || known.length) { if (prose(line, sc)) return; } sc.items.push({ t: 'narr', text: line }); }
   });
   /* no scene markers: cut a long run into scenes when the place changes or it gets long */
   if (plan.scenes.length === 1 && plan.scenes[0].items.length > 10) {
@@ -91,6 +148,8 @@ function plainBuild(plan, cast, bgs) {
   const story = { name: plan.title || 'My story', scenes: [] };
   plan.scenes.forEach((sc, si) => {
     const who = []; sc.items.forEach(it => { if (it.t === 'say' && !who.includes(it.who)) who.push(it.who); });
+    const allT = sc.head + ' ' + sc.items.map(x => x.text).join(' ');
+    plan.speakers.map(x => x.name).filter(nm => !who.includes(nm) && allT.includes(nm)).forEach(nm => who.push(nm));
     const n = Math.min(who.length, 5), xs = n <= 1 ? [640] : Array.from({ length: n }, (_, i) => Math.round(260 + i * (760 / (n - 1))));
     const bg = (bgs && bgs[si]) || sc.bg; const horror = PL_HORROR_BG.includes(bg);
     const sd = { name: sc.name, bg, trans: si ? 'fade' : 'none', fadeIn: si === 0, fadeOut: si === plan.scenes.length - 1, fx: horror ? 'vig,fog' : '', chars: [], props: [], texts: [], events: [] };
