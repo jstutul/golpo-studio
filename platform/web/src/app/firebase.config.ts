@@ -1,10 +1,12 @@
 /* Paste your Firebase web app config here (Firebase console > Project settings > Your apps > Web app).
    These values are public by design; security comes from firestore.rules and the Cloud Functions. */
 export const firebaseConfig = {
-  apiKey: 'PASTE_API_KEY',
-  authDomain: 'PASTE_PROJECT_ID.firebaseapp.com',
-  projectId: 'PASTE_PROJECT_ID',
-  appId: 'PASTE_APP_ID',
+  apiKey: 'AIzaSyAXLo9Sxlw-YNMqWjNg0411cP493QJ63Ak',
+  authDomain: 'golpo-studio-a7581.firebaseapp.com',
+  projectId: 'golpo-studio-a7581',
+  storageBucket: 'golpo-studio-a7581.firebasestorage.app',
+  messagingSenderId: '138317411338',
+  appId: '1:138317411338:web:25a4cdbe631b553ce75bf3',
 };
 
 export const FUNCTIONS_REGION = 'asia-south1';
