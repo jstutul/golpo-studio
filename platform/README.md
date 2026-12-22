@@ -39,6 +39,9 @@ Edit `PLANS` in **both** `functions/lib.js` (this is what is charged) and `web/s
 ## Check the payment logic
 `cd functions && npm test` (fake database and fake gateway; it does not call SSLCommerz).
 
+## Profile
+The account page lets people change name, password and email (email change needs a confirmation link) and save their own Anthropic API key for "Write with Claude". The key never reaches our server; it is stored in the browser where the studio reads it, and removed at logout. Google sign-in users manage their profile in Google.
+
 ## Not done yet
 - Paid add-on packs (this version is subscription only, as chosen).
 - Cloud project save (the Firestore rule is ready; the studio still saves in the browser).

@@ -1,7 +1,7 @@
 import { Injectable, computed, signal } from '@angular/core';
 import { initializeApp } from 'firebase/app';
 import {
-  Auth, GoogleAuthProvider, User, createUserWithEmailAndPassword, getAuth, onAuthStateChanged,
+  Auth, EmailAuthProvider, GoogleAuthProvider, User, reauthenticateWithCredential, updatePassword, verifyBeforeUpdateEmail, createUserWithEmailAndPassword, getAuth, onAuthStateChanged,
   sendPasswordResetEmail, signInWithEmailAndPassword, signInWithPopup, signOut, updateProfile,
 } from 'firebase/auth';
 import { Firestore, doc, getFirestore, onSnapshot } from 'firebase/firestore';
@@ -20,6 +20,8 @@ export class AuthService {
   readonly ready = signal(false);
   readonly user = signal<User | null>(null);
   readonly sub = signal<Sub | null>(null);
+  /** bumps when the profile changes so screens re-read the name */
+  readonly rev = signal(0);
   /** true only when the server wrote an active subscription that has not expired */
   readonly active = computed(() => { const s = this.sub(); return !!s && s.status === 'active' && s.expiresAt > Date.now(); });
 
@@ -50,7 +52,20 @@ export class AuthService {
   login(email: string, pass: string) { return signInWithEmailAndPassword(this.auth, email, pass); }
   google() { return signInWithPopup(this.auth, new GoogleAuthProvider()); }
   reset(email: string) { return sendPasswordResetEmail(this.auth, email); }
-  logout() { return signOut(this.auth); }
+  async logout() { this.setApiKey(''); return signOut(this.auth); }   // a shared computer must not keep the last person's key
+
+  /* ---- profile ---- */
+  get hasPassword() { return !!this.auth.currentUser?.providerData.some(p => p.providerId === 'password'); }
+  async updateName(name: string) { await updateProfile(this.auth.currentUser!, { displayName: name.trim() }); this.user.set(this.auth.currentUser); this.rev.update(n => n + 1); }
+  private async reauth(current: string) {
+    const u = this.auth.currentUser!; await reauthenticateWithCredential(u, EmailAuthProvider.credential(u.email!, current));
+  }
+  async changePassword(current: string, next: string) { await this.reauth(current); await updatePassword(this.auth.currentUser!, next); }
+  async changeEmail(current: string, email: string) { await this.reauth(current); await verifyBeforeUpdateEmail(this.auth.currentUser!, email.trim()); }
+
+  /* The studio's "Write with Claude" uses the person's own Anthropic key. It lives only in this browser (same place the studio reads it), never on our server. */
+  getApiKey(): string { try { return localStorage.getItem('golpo_api_key') || ''; } catch { return ''; } }
+  setApiKey(k: string) { try { k.trim() ? localStorage.setItem('golpo_api_key', k.trim()) : localStorage.removeItem('golpo_api_key'); } catch { /* ignore */ } }
 
   /** asks the server to open a payment session and returns the gateway page address */
   async startPayment(plan: string): Promise<string> {
