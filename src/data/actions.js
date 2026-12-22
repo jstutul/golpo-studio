@@ -182,3 +182,51 @@ BPAIRS.push(
       fn(t) { const p = Math.max(0, sin(t / 1.2 + .1)); return { an: 98 + p * 6, ak: 4, fn: 14, fk: 24, tn: 10, kn: 6, tf: -10, kf: 6, lean: 8 + p * 4, x: p * 2 }; } }
   );
 })();
+
+/* ---- more front view, back view (seen from behind) and pair actions ---- */
+(function () {
+  const TAU = Math.PI * 2, sin = x => Math.sin(x * TAU), cos = x => Math.cos(x * TAU);
+  BACTS_ADD(
+    { id: 'jinn_f', name: 'Jinn power, arms up (front)', grp: 'Front view', view: 'front', dur: 2.2, loop: true,
+      fn(t) { const b = sin(t / 2.2), p = sin(t / .55); return { an: 150 + p * 8, ak: 6, fn: 150 - p * 8, fk: 6, tn: 3, kn: 0, tf: 3, kf: 0, y: -46 + b * 10 }; } },
+    { id: 'scream_f', name: 'Scream in fear (front)', grp: 'Front view', view: 'front', dur: .5, loop: true,
+      fn(t) { const j = sin(t / .125); return { an: 110, ak: -128 + j * 4, fn: 110, fk: -128 - j * 4, tn: 6, kn: 20 + Math.abs(j) * 6, tf: 6, kf: 20, x: j * 2, y: 4 }; } },
+    { id: 'bhoot_f', name: 'Bhoot coming (front)', grp: 'Front view', view: 'front', dur: 2.4, loop: true,
+      fn(t) { const b = sin(t / 2.4); return { an: 60 + b * 6, ak: 0, fn: 60 - b * 6, fk: 0, tn: 2, kn: 0, tf: 2, kf: 0, lean: b * 3, y: -30 + b * 8 }; } },
+    { id: 'tantrik_f', name: 'Tantrik chanting (front, skull up)', grp: 'Front view', view: 'front', dur: 2.4, loop: true,
+      props: [{ key: 'skull', attach: 'hn', x: 0, y: 4, s: .55, layer: 'front' }],
+      fn(t) { const b = sin(t / 2.4), q = sin(t / 1.2); return { an: 150 + b * 8, ak: 10, fn: 70 - b * 10, fk: 25 + q * 10, tn: 10, kn: 8, tf: 10, kf: 8, lean: q * 3, y: 2 }; } },
+    { id: 'knees_f', name: 'Trembling knees (front)', grp: 'Front view', view: 'front', dur: .4, loop: true,
+      fn(t) { const j = sin(t / .1); return { an: 20, ak: 90, fn: 20, fk: 90, tn: -6, kn: 28 + j * 8, tf: -6, kf: 28 - j * 8, x: j * 2, y: 6 }; } },
+
+    { id: 'walkaway_b', name: 'Walk away from us (back)', grp: 'Back view', view: 'back', dur: .9, loop: true,
+      fn(t) { const s = sin(t / .9), c = cos(t / .9); return { an: 8 + s * 16, ak: 8, fn: 8 - s * 16, fk: 8, tn: 4, kn: Math.max(0, s) * 45, tf: 4, kf: Math.max(0, -s) * 45, y: -Math.abs(c) * 3 }; } },
+    { id: 'stand_b', name: 'Stand, back to us', grp: 'Back view', view: 'back', dur: 2, loop: true,
+      fn(t) { return { an: 6, ak: 8, fn: 6, fk: 8, y: sin(t / 2) * -1.5 }; } },
+    { id: 'torch_b', name: 'Walk away with a torch (back)', grp: 'Back view', view: 'back', dur: .9, loop: true,
+      props: [{ key: 'torch', attach: 'hn', x: 0, y: 0, rot: 0, s: .8, layer: 'front' }],
+      fn(t) { const s = sin(t / .9), c = cos(t / .9); return { an: 80, ak: 20, fn: 8 - s * 16, fk: 8, tn: 4, kn: Math.max(0, s) * 45, tf: 4, kf: Math.max(0, -s) * 45, y: -Math.abs(c) * 3 }; } },
+    { id: 'jinn_b', name: 'Raise arms, facing away (back)', grp: 'Back view', view: 'back', dur: 2.2, loop: true,
+      fn(t) { const b = sin(t / 2.2); return { an: 140 + b * 10, ak: 6, fn: 140 - b * 10, fk: 6, y: -20 + b * 6 }; } },
+    { id: 'scared_b', name: 'Cower, facing away (back)', grp: 'Back view', view: 'back', dur: .5, loop: true,
+      fn(t) { const j = sin(t / .125); return { an: 112, ak: -126, fn: 112, fk: -126, tn: 6, kn: 20, tf: 6, kf: 20, x: j * 2, y: 5 }; } },
+
+    /* pair-only side-view actions */
+    { id: 'stagger', name: 'Stagger back', pair: true, dur: 1, loop: true,
+      fn(t) { const s = sin(t); return { an: 60 + s * 12, ak: 20, fn: 40 - s * 12, fk: 20, tn: 14, kn: 20, tf: -12, kf: 14, lean: -14 + s * 3, x: -6 }; } },
+    { id: 'hug', name: 'Hug', pair: true, dur: 2, loop: true,
+      fn(t) { const s = sin(t / 2); return { an: 78, ak: 42, fn: 70, fk: 42, tn: 6, kn: 4, tf: -4, kf: 4, lean: 6 + s * 2 }; } },
+    { id: 'lathiswing', name: 'Swing a lathi', pair: true, dur: 1, loop: true,
+      props: [{ key: 'lathi', attach: 'hn', x: 6, y: 0, rot: 16, s: .75, layer: 'front' }],
+      fn(t) { const u = t, up = Math.sin(Math.min(1, u / .5) * Math.PI / 2); const a = u < .5 ? 40 + 120 * up : 160 - 120 * ((u - .5) / .5); return { an: a, ak: 10, fn: a - 20, fk: 12, tn: 14, kn: 10, tf: -14, kf: 12, lean: u < .5 ? -6 : 14 }; } },
+    { id: 'cheer_pair', name: 'Cheer', pair: true, dur: .8, loop: true,
+      fn(t) { const s = sin(t / .8); return { an: 150 + s * 14, ak: 12, fn: 120 - s * 14, fk: 12, tn: 5, kn: 0, tf: 5, kf: 0, y: -Math.abs(s) * 7 }; } }
+  );
+  BPAIRS.push(
+    { id: 'hug', name: 'Hug', gap: 70, a: 'hug', b: 'hug' },
+    { id: 'pushpair', name: 'Push (second staggers)', gap: 100, a: 'push', b: 'stagger' },
+    { id: 'scarepair', name: 'Scare (second is scared)', gap: 190, a: 'pointscary', b: 'scared' },
+    { id: 'lathifight', name: 'Lathi fight', gap: 150, a: 'lathiswing', b: 'lathiswing' },
+    { id: 'dancepair', name: 'Dance together', gap: 140, a: 'dance', b: 'dance' }
+  );
+})();

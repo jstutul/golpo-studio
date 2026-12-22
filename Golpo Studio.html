@@ -387,7 +387,7 @@ function armAngles(pose, side, t, walking, ph, m) {
 
 function drawChar(ctx, c, o) {
   o = o || {};
-  { const A = actByPose(o.pose); if (A) { if (A.view === 'front') drawActionFront(ctx, c, A, o); else drawActionChar(ctx, c, A, o); return; } }
+  { const A = actByPose(o.pose); if (A) { if (A.view === 'front' || A.view === 'back') drawActionFront(ctx, c, A, o); else drawActionChar(ctx, c, A, o); return; } }
   if (o.walk && (o.pose || 'stand') === 'stand') { drawCharSide(ctx, c, o); return; }
   const t = o.t || 0, pose = o.pose || 'stand', expr = o.expr || 'neutral', m = clamp(o.mouth || 0, 0, 1), walk = !!o.walk;
   const bt = BODY[c.body] || BODY.normal, bw = bt.bw;
@@ -460,8 +460,14 @@ function drawChar(ctx, c, o) {
   ctx.beginPath(); ctx.ellipse(-rx, cy + ry * .1, 8, 11, 0, 0, Math.PI * 2); fs(ctx, skin, 3.5);
   ctx.beginPath(); ctx.ellipse(rx, cy + ry * .1, 8, 11, 0, 0, Math.PI * 2); fs(ctx, skin, 3.5);
   ctx.beginPath(); ctx.ellipse(0, cy, rx, ry, 0, 0, Math.PI * 2); fs(ctx, skin, 4);
-  drawFace(ctx, c, t, cy, rx, ry, expr, m, o.shape);
-  hairFront(ctx, c, cy, rx, ry);
+  if (o.back) {
+    /* seen from behind: no face, the back of the head is covered by hair */
+    if (c.hair !== 'bald' && c.hair !== 'none') { ctx.beginPath(); ctx.ellipse(0, cy, rx - 1, ry - 1, 0, 0, Math.PI * 2); ctx.fillStyle = c.hairC; ctx.fill(); ctx.beginPath(); ctx.ellipse(0, cy, rx, ry, 0, 0, Math.PI * 2); ctx.strokeStyle = INK; ctx.lineWidth = 4; ctx.stroke(); }
+    if (c.cap || c.topi) hairFront(ctx, c, cy, rx, ry);
+  } else {
+    drawFace(ctx, c, t, cy, rx, ry, expr, m, o.shape);
+    hairFront(ctx, c, cy, rx, ry);
+  }
   ctx.restore();
 }
 
@@ -848,7 +854,7 @@ function actDrawProps(ctx, a, list, pt, layer) {
 function drawActionFront(ctx, c, a, o) {
   const pt = o.pt || 0, R = actPoseAt(a, pt), bt = BODY[c.body] || BODY.normal, J = actJointsFront(R, bt.bw, bt.h);
   const list = (a.props || []).filter(pr => PROPS.some(q => q.id === pr.key)).map(pr => ({ pr, p: actPropPose(pr, pt, a, J) }));
-  actDrawProps(ctx, a, list, pt, 'back'); drawChar(ctx, c, { ...o, pose: 'stand', rigF: R, walk: false }); actDrawProps(ctx, a, list, pt, 'front');
+  actDrawProps(ctx, a, list, pt, 'back'); drawChar(ctx, c, { ...o, pose: 'stand', rigF: R, walk: false, back: a.view === 'back' }); actDrawProps(ctx, a, list, pt, 'front');
 }
 function drawActionChar(ctx, c, a, o) {
   const pt = o.pt || 0, R = actPoseAt(a, pt), bt = BODY[c.body] || BODY.normal, J = actJoints(R, bt.h);
@@ -1107,6 +1113,54 @@ BPAIRS.push(
       fn(t) { const b = sin(t / 2.4), q = sin(t / 1.2); return { an: 118 + b * 10, ak: 52, fn: 140 - b * 12, fk: 25 + q * 10, tn: 14, kn: 16, tf: -12, kf: 18, lean: -4 + q * 4, y: 4 }; } },
     { id: 'pointscary', name: 'Point and shout', grp: 'Horror', dur: 1.2, loop: true,
       fn(t) { const p = Math.max(0, sin(t / 1.2 + .1)); return { an: 98 + p * 6, ak: 4, fn: 14, fk: 24, tn: 10, kn: 6, tf: -10, kf: 6, lean: 8 + p * 4, x: p * 2 }; } }
+  );
+})();
+
+/* ---- more front view, back view (seen from behind) and pair actions ---- */
+(function () {
+  const TAU = Math.PI * 2, sin = x => Math.sin(x * TAU), cos = x => Math.cos(x * TAU);
+  BACTS_ADD(
+    { id: 'jinn_f', name: 'Jinn power, arms up (front)', grp: 'Front view', view: 'front', dur: 2.2, loop: true,
+      fn(t) { const b = sin(t / 2.2), p = sin(t / .55); return { an: 150 + p * 8, ak: 6, fn: 150 - p * 8, fk: 6, tn: 3, kn: 0, tf: 3, kf: 0, y: -46 + b * 10 }; } },
+    { id: 'scream_f', name: 'Scream in fear (front)', grp: 'Front view', view: 'front', dur: .5, loop: true,
+      fn(t) { const j = sin(t / .125); return { an: 110, ak: -128 + j * 4, fn: 110, fk: -128 - j * 4, tn: 6, kn: 20 + Math.abs(j) * 6, tf: 6, kf: 20, x: j * 2, y: 4 }; } },
+    { id: 'bhoot_f', name: 'Bhoot coming (front)', grp: 'Front view', view: 'front', dur: 2.4, loop: true,
+      fn(t) { const b = sin(t / 2.4); return { an: 60 + b * 6, ak: 0, fn: 60 - b * 6, fk: 0, tn: 2, kn: 0, tf: 2, kf: 0, lean: b * 3, y: -30 + b * 8 }; } },
+    { id: 'tantrik_f', name: 'Tantrik chanting (front, skull up)', grp: 'Front view', view: 'front', dur: 2.4, loop: true,
+      props: [{ key: 'skull', attach: 'hn', x: 0, y: 4, s: .55, layer: 'front' }],
+      fn(t) { const b = sin(t / 2.4), q = sin(t / 1.2); return { an: 150 + b * 8, ak: 10, fn: 70 - b * 10, fk: 25 + q * 10, tn: 10, kn: 8, tf: 10, kf: 8, lean: q * 3, y: 2 }; } },
+    { id: 'knees_f', name: 'Trembling knees (front)', grp: 'Front view', view: 'front', dur: .4, loop: true,
+      fn(t) { const j = sin(t / .1); return { an: 20, ak: 90, fn: 20, fk: 90, tn: -6, kn: 28 + j * 8, tf: -6, kf: 28 - j * 8, x: j * 2, y: 6 }; } },
+
+    { id: 'walkaway_b', name: 'Walk away from us (back)', grp: 'Back view', view: 'back', dur: .9, loop: true,
+      fn(t) { const s = sin(t / .9), c = cos(t / .9); return { an: 8 + s * 16, ak: 8, fn: 8 - s * 16, fk: 8, tn: 4, kn: Math.max(0, s) * 45, tf: 4, kf: Math.max(0, -s) * 45, y: -Math.abs(c) * 3 }; } },
+    { id: 'stand_b', name: 'Stand, back to us', grp: 'Back view', view: 'back', dur: 2, loop: true,
+      fn(t) { return { an: 6, ak: 8, fn: 6, fk: 8, y: sin(t / 2) * -1.5 }; } },
+    { id: 'torch_b', name: 'Walk away with a torch (back)', grp: 'Back view', view: 'back', dur: .9, loop: true,
+      props: [{ key: 'torch', attach: 'hn', x: 0, y: 0, rot: 0, s: .8, layer: 'front' }],
+      fn(t) { const s = sin(t / .9), c = cos(t / .9); return { an: 80, ak: 20, fn: 8 - s * 16, fk: 8, tn: 4, kn: Math.max(0, s) * 45, tf: 4, kf: Math.max(0, -s) * 45, y: -Math.abs(c) * 3 }; } },
+    { id: 'jinn_b', name: 'Raise arms, facing away (back)', grp: 'Back view', view: 'back', dur: 2.2, loop: true,
+      fn(t) { const b = sin(t / 2.2); return { an: 140 + b * 10, ak: 6, fn: 140 - b * 10, fk: 6, y: -20 + b * 6 }; } },
+    { id: 'scared_b', name: 'Cower, facing away (back)', grp: 'Back view', view: 'back', dur: .5, loop: true,
+      fn(t) { const j = sin(t / .125); return { an: 112, ak: -126, fn: 112, fk: -126, tn: 6, kn: 20, tf: 6, kf: 20, x: j * 2, y: 5 }; } },
+
+    /* pair-only side-view actions */
+    { id: 'stagger', name: 'Stagger back', pair: true, dur: 1, loop: true,
+      fn(t) { const s = sin(t); return { an: 60 + s * 12, ak: 20, fn: 40 - s * 12, fk: 20, tn: 14, kn: 20, tf: -12, kf: 14, lean: -14 + s * 3, x: -6 }; } },
+    { id: 'hug', name: 'Hug', pair: true, dur: 2, loop: true,
+      fn(t) { const s = sin(t / 2); return { an: 78, ak: 42, fn: 70, fk: 42, tn: 6, kn: 4, tf: -4, kf: 4, lean: 6 + s * 2 }; } },
+    { id: 'lathiswing', name: 'Swing a lathi', pair: true, dur: 1, loop: true,
+      props: [{ key: 'lathi', attach: 'hn', x: 6, y: 0, rot: 16, s: .75, layer: 'front' }],
+      fn(t) { const u = t, up = Math.sin(Math.min(1, u / .5) * Math.PI / 2); const a = u < .5 ? 40 + 120 * up : 160 - 120 * ((u - .5) / .5); return { an: a, ak: 10, fn: a - 20, fk: 12, tn: 14, kn: 10, tf: -14, kf: 12, lean: u < .5 ? -6 : 14 }; } },
+    { id: 'cheer_pair', name: 'Cheer', pair: true, dur: .8, loop: true,
+      fn(t) { const s = sin(t / .8); return { an: 150 + s * 14, ak: 12, fn: 120 - s * 14, fk: 12, tn: 5, kn: 0, tf: 5, kf: 0, y: -Math.abs(s) * 7 }; } }
+  );
+  BPAIRS.push(
+    { id: 'hug', name: 'Hug', gap: 70, a: 'hug', b: 'hug' },
+    { id: 'pushpair', name: 'Push (second staggers)', gap: 100, a: 'push', b: 'stagger' },
+    { id: 'scarepair', name: 'Scare (second is scared)', gap: 190, a: 'pointscary', b: 'scared' },
+    { id: 'lathifight', name: 'Lathi fight', gap: 150, a: 'lathiswing', b: 'lathiswing' },
+    { id: 'dancepair', name: 'Dance together', gap: 140, a: 'dance', b: 'dance' }
   );
 })();
 
@@ -2970,7 +3024,7 @@ let AM = null;
 const AM_ATTACH = { '': 'Placed beside the body', hn: 'Held in near hand', hf: 'Held in far hand', fn: 'On near foot', ff: 'On far foot' };
 function amFresh() { const k = { t: 0 }; ACT_FIELDS.forEach(f => { k[f] = ACT_DEF[f]; }); return { id: '', name: 'My action', dur: 1.2, loop: true, keys: [k], props: [], custom: true }; }
 function amClone(a) { const b = { id: '', name: a.name + ' copy', dur: a.dur || 1, loop: a.loop !== false, view: a.view || 'side', keys: actBake(a), props: JSON.parse(JSON.stringify((a.props || []).map(p => { const q = { ...p }; delete q.fn; return q; }))), custom: true }; b.keys.forEach(k => ACT_FIELDS.forEach(f => { if (k[f] == null) k[f] = ACT_DEF[f]; })); return b; }
-function amClean(a) { const o = { id: a.id, name: a.name, dur: +a.dur, loop: !!a.loop, view: a.view === 'front' ? 'front' : undefined, grp: a.view === 'front' ? 'Front view' : undefined, keys: a.keys.map(k => { const q = { t: +(+k.t).toFixed(3) }; ACT_FIELDS.forEach(f => { q[f] = Math.round(+k[f] * 10) / 10; }); return q; }), props: (a.props || []).map(p => { const q = { key: p.key, layer: p.layer || 'front' }; ['attach'].forEach(f => { if (p[f]) q[f] = p[f]; }); ['x', 'y', 'rot'].forEach(f => { if (+p[f]) q[f] = +p[f]; }); if (p.s != null && +p.s !== 1) q.s = +p.s; if (p.mv) q.mv = { ...p.mv }; if (p.from != null) q.from = p.from; if (p.until != null) q.until = p.until; return q; }) }; return o; }
+function amClean(a) { const o = { id: a.id, name: a.name, dur: +a.dur, loop: !!a.loop, view: a.view === 'front' || a.view === 'back' ? a.view : undefined, grp: a.view === 'front' ? 'Front view' : a.view === 'back' ? 'Back view' : undefined, keys: a.keys.map(k => { const q = { t: +(+k.t).toFixed(3) }; ACT_FIELDS.forEach(f => { q[f] = Math.round(+k[f] * 10) / 10; }); return q; }), props: (a.props || []).map(p => { const q = { key: p.key, layer: p.layer || 'front' }; ['attach'].forEach(f => { if (p[f]) q[f] = p[f]; }); ['x', 'y', 'rot'].forEach(f => { if (+p[f]) q[f] = +p[f]; }); if (p.s != null && +p.s !== 1) q.s = +p.s; if (p.mv) q.mv = { ...p.mv }; if (p.from != null) q.from = p.from; if (p.until != null) q.until = p.until; return q; }) }; return o; }
 
 function actionMaker() {
   if (S.playing) stopPlay();
@@ -3010,7 +3064,7 @@ function amPanel() {
   <div class="row" style="gap:8px;flex-wrap:wrap"><div class="field" style="flex:2;min-width:150px"><label for="amName">Action name</label><input type="text" id="amName" data-am="name" value="${pEsc(a.name)}"></div>
     <div class="field" style="flex:1;min-width:120px"><label for="amStart">Start from</label><select id="amStart" data-am="start"><option value="">Blank</option>${starts}</select></div></div>
   <div class="row" style="gap:12px;flex-wrap:wrap;margin-bottom:6px"><div class="field" style="width:160px"><label for="amDur">Length (s)</label><input type="number" id="amDur" data-am="dur" min=".3" max="30" step=".1" value="${a.dur}"></div>
-    <div class="field" style="width:190px"><label for="amView">Seen from</label><select id="amView" data-am="view"><option value="side" ${a.view !== 'front' ? 'selected' : ''}>Side (walking view)</option><option value="front" ${a.view === 'front' ? 'selected' : ''}>Front (facing us)</option></select></div>
+    <div class="field" style="width:190px"><label for="amView">Seen from</label><select id="amView" data-am="view"><option value="side" ${a.view !== 'front' ? 'selected' : ''}>Side (walking view)</option><option value="front" ${a.view === 'front' ? 'selected' : ''}>Front (facing us)</option><option value="back" ${a.view === 'back' ? 'selected' : ''}>Back (facing away)</option></select></div>
     <label class="hint row" style="gap:5px"><input type="checkbox" data-am="loop" ${a.loop ? 'checked' : ''}> repeat again and again</label></div>
   <div class="sec"><h3>Key poses</h3><p class="hint" style="margin:0 0 6px">A key pose is the body at one moment. The action moves smoothly from one key pose to the next.</p>
     <div class="chips">${a.keys.map((q, i) => `<button class="chip ${i === AM.key ? 'on' : ''}" data-am="pickkey" data-i="${i}">${(+q.t).toFixed(2)}s</button>`).join('')}<button class="chip" data-am="addkey">+ Key</button>${a.keys.length > 1 ? '<button class="chip" data-am="delkey">Delete key</button>' : ''}</div>
@@ -3038,7 +3092,7 @@ function amLoop() {
 function amDraw() {
   const cv = $('#amc'); if (!cv || !AM) return; const g = cv.getContext('2d'); g.clearRect(0, 0, cv.width, cv.height);
   g.fillStyle = '#eaf3f7'; g.fillRect(0, 0, cv.width, cv.height); g.fillStyle = '#cfe3d4'; g.fillRect(0, 372, cv.width, 60);
-  g.save(); g.translate(150, 372); g.scale(.78, .78); try { (AM.a.view === 'front' ? drawActionFront : drawActionChar)(g, AM.char, AM.a, { t: AM.t, pt: AM.t, expr: 'happy' }); } catch (e) { /* ignore half-filled values */ } g.restore();
+  g.save(); g.translate(150, 372); g.scale(.78, .78); try { (AM.a.view === 'front' || AM.a.view === 'back' ? drawActionFront : drawActionChar)(g, AM.char, AM.a, { t: AM.t, pt: AM.t, expr: 'happy' }); } catch (e) { /* ignore half-filled values */ } g.restore();
   const tv = $('#amTv'); if (tv) tv.textContent = AM.t.toFixed(2) + 's';
 }
 function amInput(e) {

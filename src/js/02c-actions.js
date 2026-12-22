@@ -72,7 +72,7 @@ function actDrawProps(ctx, a, list, pt, layer) {
 function drawActionFront(ctx, c, a, o) {
   const pt = o.pt || 0, R = actPoseAt(a, pt), bt = BODY[c.body] || BODY.normal, J = actJointsFront(R, bt.bw, bt.h);
   const list = (a.props || []).filter(pr => PROPS.some(q => q.id === pr.key)).map(pr => ({ pr, p: actPropPose(pr, pt, a, J) }));
-  actDrawProps(ctx, a, list, pt, 'back'); drawChar(ctx, c, { ...o, pose: 'stand', rigF: R, walk: false }); actDrawProps(ctx, a, list, pt, 'front');
+  actDrawProps(ctx, a, list, pt, 'back'); drawChar(ctx, c, { ...o, pose: 'stand', rigF: R, walk: false, back: a.view === 'back' }); actDrawProps(ctx, a, list, pt, 'front');
 }
 function drawActionChar(ctx, c, a, o) {
   const pt = o.pt || 0, R = actPoseAt(a, pt), bt = BODY[c.body] || BODY.normal, J = actJoints(R, bt.h);

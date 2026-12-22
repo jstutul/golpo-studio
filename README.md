@@ -72,9 +72,9 @@ The Paste story tab also reads stories written as prose (`রহিম বলল
 
 ## Actions (moving poses) and the Action maker
 - An action is a pose that moves (ride a bicycle, kick a football, walk with an umbrella ...). Actions have their **own list** in the inspector (**Moving actions**, grouped: Move, Sports, Everyday, Fun, Front view), separate from the normal pose chips.
-- Built-in side-view actions: cycle, moto, kick, umbrella, bagwalk, phone, tea, dance, run, jump, crouch, sitchair, punch, push, throw, eat, readbook. **Front view** (character faces us): dance_f, jump_f, clap_f, cheer_f, march_f. There is no from-behind view yet.
+- Built-in side-view actions: cycle, moto, kick, umbrella, bagwalk, phone, tea, dance, run, jump, crouch, sitchair, punch, push, throw, eat, readbook. **Front view** (character faces us): dance_f, jump_f, clap_f, cheer_f, march_f. **Back view** (seen from behind, no face): walkaway_b, stand_b, torch_b, jinn_b, scared_b. More front horror: jinn_f, scream_f, bhoot_f, tantrik_f, knees_f.
 - **Horror group**: torchwalk, lanternwalk, lathiwalk (new props `torch`, `lathi`), scared, creep, floatghost, jinnpower, tantrik (skull in hand), pointscary.
-- **Two characters together**: select one character, pick the partner under *Do it together with another character*, press *Shake hands*, *High five* or *Walk holding hands*. The partner is moved next to the first one and turned to face it.
+- **Two characters together**: select one character, pick the partner under *Do it together with another character*, press *Shake hands*, *High five*, *Walk holding hands*, *Hug*, *Push*, *Scare*, *Lathi fight* or *Dance together*. The partner is moved next to the first one and turned to face it.
 - Data lives in `src/data/actions.js` (`BACTS_ADD`, `BPAIRS`).
 - **Action maker** (top bar): choose *Seen from* Side or Front, key poses (arms, legs, lean, body position), add things like a ball, bike or umbrella, preview, then **Save action**. Saved actions are kept in your browser and inside every project that uses them.
 - Press **Copy code** and paste the result inside `BACTS_ADD( ... )` in `src/data/actions.js` to keep an action in the project files.

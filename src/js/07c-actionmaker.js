@@ -3,7 +3,7 @@ let AM = null;
 const AM_ATTACH = { '': 'Placed beside the body', hn: 'Held in near hand', hf: 'Held in far hand', fn: 'On near foot', ff: 'On far foot' };
 function amFresh() { const k = { t: 0 }; ACT_FIELDS.forEach(f => { k[f] = ACT_DEF[f]; }); return { id: '', name: 'My action', dur: 1.2, loop: true, keys: [k], props: [], custom: true }; }
 function amClone(a) { const b = { id: '', name: a.name + ' copy', dur: a.dur || 1, loop: a.loop !== false, view: a.view || 'side', keys: actBake(a), props: JSON.parse(JSON.stringify((a.props || []).map(p => { const q = { ...p }; delete q.fn; return q; }))), custom: true }; b.keys.forEach(k => ACT_FIELDS.forEach(f => { if (k[f] == null) k[f] = ACT_DEF[f]; })); return b; }
-function amClean(a) { const o = { id: a.id, name: a.name, dur: +a.dur, loop: !!a.loop, view: a.view === 'front' ? 'front' : undefined, grp: a.view === 'front' ? 'Front view' : undefined, keys: a.keys.map(k => { const q = { t: +(+k.t).toFixed(3) }; ACT_FIELDS.forEach(f => { q[f] = Math.round(+k[f] * 10) / 10; }); return q; }), props: (a.props || []).map(p => { const q = { key: p.key, layer: p.layer || 'front' }; ['attach'].forEach(f => { if (p[f]) q[f] = p[f]; }); ['x', 'y', 'rot'].forEach(f => { if (+p[f]) q[f] = +p[f]; }); if (p.s != null && +p.s !== 1) q.s = +p.s; if (p.mv) q.mv = { ...p.mv }; if (p.from != null) q.from = p.from; if (p.until != null) q.until = p.until; return q; }) }; return o; }
+function amClean(a) { const o = { id: a.id, name: a.name, dur: +a.dur, loop: !!a.loop, view: a.view === 'front' || a.view === 'back' ? a.view : undefined, grp: a.view === 'front' ? 'Front view' : a.view === 'back' ? 'Back view' : undefined, keys: a.keys.map(k => { const q = { t: +(+k.t).toFixed(3) }; ACT_FIELDS.forEach(f => { q[f] = Math.round(+k[f] * 10) / 10; }); return q; }), props: (a.props || []).map(p => { const q = { key: p.key, layer: p.layer || 'front' }; ['attach'].forEach(f => { if (p[f]) q[f] = p[f]; }); ['x', 'y', 'rot'].forEach(f => { if (+p[f]) q[f] = +p[f]; }); if (p.s != null && +p.s !== 1) q.s = +p.s; if (p.mv) q.mv = { ...p.mv }; if (p.from != null) q.from = p.from; if (p.until != null) q.until = p.until; return q; }) }; return o; }
 
 function actionMaker() {
   if (S.playing) stopPlay();
@@ -43,7 +43,7 @@ function amPanel() {
   <div class="row" style="gap:8px;flex-wrap:wrap"><div class="field" style="flex:2;min-width:150px"><label for="amName">Action name</label><input type="text" id="amName" data-am="name" value="${pEsc(a.name)}"></div>
     <div class="field" style="flex:1;min-width:120px"><label for="amStart">Start from</label><select id="amStart" data-am="start"><option value="">Blank</option>${starts}</select></div></div>
   <div class="row" style="gap:12px;flex-wrap:wrap;margin-bottom:6px"><div class="field" style="width:160px"><label for="amDur">Length (s)</label><input type="number" id="amDur" data-am="dur" min=".3" max="30" step=".1" value="${a.dur}"></div>
-    <div class="field" style="width:190px"><label for="amView">Seen from</label><select id="amView" data-am="view"><option value="side" ${a.view !== 'front' ? 'selected' : ''}>Side (walking view)</option><option value="front" ${a.view === 'front' ? 'selected' : ''}>Front (facing us)</option></select></div>
+    <div class="field" style="width:190px"><label for="amView">Seen from</label><select id="amView" data-am="view"><option value="side" ${a.view !== 'front' ? 'selected' : ''}>Side (walking view)</option><option value="front" ${a.view === 'front' ? 'selected' : ''}>Front (facing us)</option><option value="back" ${a.view === 'back' ? 'selected' : ''}>Back (facing away)</option></select></div>
     <label class="hint row" style="gap:5px"><input type="checkbox" data-am="loop" ${a.loop ? 'checked' : ''}> repeat again and again</label></div>
   <div class="sec"><h3>Key poses</h3><p class="hint" style="margin:0 0 6px">A key pose is the body at one moment. The action moves smoothly from one key pose to the next.</p>
     <div class="chips">${a.keys.map((q, i) => `<button class="chip ${i === AM.key ? 'on' : ''}" data-am="pickkey" data-i="${i}">${(+q.t).toFixed(2)}s</button>`).join('')}<button class="chip" data-am="addkey">+ Key</button>${a.keys.length > 1 ? '<button class="chip" data-am="delkey">Delete key</button>' : ''}</div>
@@ -71,7 +71,7 @@ function amLoop() {
 function amDraw() {
   const cv = $('#amc'); if (!cv || !AM) return; const g = cv.getContext('2d'); g.clearRect(0, 0, cv.width, cv.height);
   g.fillStyle = '#eaf3f7'; g.fillRect(0, 0, cv.width, cv.height); g.fillStyle = '#cfe3d4'; g.fillRect(0, 372, cv.width, 60);
-  g.save(); g.translate(150, 372); g.scale(.78, .78); try { (AM.a.view === 'front' ? drawActionFront : drawActionChar)(g, AM.char, AM.a, { t: AM.t, pt: AM.t, expr: 'happy' }); } catch (e) { /* ignore half-filled values */ } g.restore();
+  g.save(); g.translate(150, 372); g.scale(.78, .78); try { (AM.a.view === 'front' || AM.a.view === 'back' ? drawActionFront : drawActionChar)(g, AM.char, AM.a, { t: AM.t, pt: AM.t, expr: 'happy' }); } catch (e) { /* ignore half-filled values */ } g.restore();
   const tv = $('#amTv'); if (tv) tv.textContent = AM.t.toFixed(2) + 's';
 }
 function amInput(e) {
