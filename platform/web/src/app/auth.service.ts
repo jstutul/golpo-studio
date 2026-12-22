@@ -86,6 +86,9 @@ export class AuthService {
   getApiKey(): string { try { return localStorage.getItem('golpo_api_key') || ''; } catch { return ''; } }
   setApiKey(k: string) { try { k.trim() ? localStorage.setItem('golpo_api_key', k.trim()) : localStorage.removeItem('golpo_api_key'); } catch { /* ignore */ } }
 
+  getZoom(): number { try { const z = +(localStorage.getItem('golpo_zoom') || 80); return z >= 50 && z <= 120 ? z : 80; } catch { return 80; } }
+  setZoom(z: number) { try { localStorage.setItem('golpo_zoom', String(z)); } catch { /* ignore */ } }
+
   /** The studio page is stored in Firestore in compressed parts. The rules hand them out only while the plan is active. */
   async fetchStudio(): Promise<string> {
     let meta;

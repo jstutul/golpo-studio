@@ -6,15 +6,18 @@ import { AuthService } from '../auth.service';
    It runs inside an iframe, so its own page and styles stay separate from this app. */
 @Component({
   standalone: true, imports: [RouterLink],
-  styles: [':host{display:block;height:100vh}iframe{border:0;width:100%;height:100%;display:block}.msg{padding:40px;text-align:center}'],
+  styles: [':host{display:block;height:100vh;overflow:hidden}iframe{border:0;display:block;transform-origin:0 0}.msg{padding:40px;text-align:center}'],
   template: `
     @if (msg()) { <div class="msg"><p>{{msg()}}</p><a routerLink="/pricing" class="btn">Plans</a> <a routerLink="/" class="ghost">Home</a></div> }
-    <iframe #f title="Golpo Studio" [hidden]="!!msg()" allow="microphone; fullscreen"></iframe>`,
+    <iframe #f title="Golpo Studio" [hidden]="!!msg()" allow="microphone; fullscreen"
+      [style.width.%]="10000 / zoom" [style.height.vh]="10000 / zoom" [style.transform]="'scale(' + zoom / 100 + ')'"></iframe>`,
 })
 export class StudioComponent implements OnInit {
   private auth = inject(AuthService); private router = inject(Router);
   @ViewChild('f', { static: true }) f!: ElementRef<HTMLIFrameElement>;
   msg = signal('Loading the studio...');
+  /** the studio is drawn like a browser at this zoom (set on the account page, default 80%) so the whole scene fits */
+  zoom = this.auth.getZoom();
   async ngOnInit() {
     try { const html = await this.auth.fetchStudio();
        this.f.nativeElement.srcdoc = html; this.msg.set(''); }

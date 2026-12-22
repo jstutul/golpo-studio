@@ -44,6 +44,13 @@ import { AuthService } from '../auth.service';
       </form>
     } @else { <p class="muted">You signed in with Google, so your name, email and password are managed in your Google account.</p> }
 
+    <section class="card form">
+      <h3>Studio size</h3>
+      <p class="muted">Make the studio smaller if you cannot see the whole scene. 80% is the default.</p>
+      <label for="zm">Size</label>
+      <select id="zm" name="zm" [ngModel]="zoom" (ngModelChange)="setZoom($event)"><option [ngValue]="60">60%</option><option [ngValue]="70">70%</option><option [ngValue]="80">80% (default)</option><option [ngValue]="90">90%</option><option [ngValue]="100">100%</option></select>
+    </section>
+
     <form class="card form" (ngSubmit)="saveKey()">
       <h3>Your Claude API key (for "Write with Claude")</h3>
       <p class="muted">Optional. Each person uses their own key from console.anthropic.com. It is kept only in this browser and is removed when you log out. Without a key you can still paste stories written in any other AI.</p>
@@ -56,6 +63,7 @@ import { AuthService } from '../auth.service';
 export class AccountComponent {
   auth = inject(AuthService);
   name = this.auth.user()?.displayName || ''; cur = ''; next = ''; email = ''; cur2 = ''; key = this.auth.getApiKey();
+  zoom = this.auth.getZoom(); setZoom(z: number) { this.zoom = z; this.auth.setZoom(z); }
   busy = signal(false); m1 = signal(''); m2 = signal(''); m3 = signal(''); m4 = signal('');
   m1Err = signal(false); m2Err = signal(false); m3Err = signal(false);
 

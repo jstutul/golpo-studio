@@ -34,6 +34,9 @@ After you change the studio, repeat step 6.
 - **Studio file:** upload the studio page.
 After updating, run `firebase deploy --only firestore:rules` again (the new `users` rules), then `firebase deploy --only hosting`. People who never log in again will not appear in the list until their next login.
 
+## Studio size
+The studio opens at 80% size by default (like browser zoom 80%) so the whole scene fits. People can change it on the account page (60 to 100%), saved in their browser.
+
 ## Profile
 The account page lets people change name, password and email (email change needs a confirmation link) and save their own Anthropic API key for "Write with Claude". The key stays in the browser and is removed at logout. Google sign-in users manage their profile in Google.
 
