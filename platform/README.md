@@ -27,7 +27,7 @@ How access works: the studio page is **not** in the website. It sits in private 
    APP_URL=https://YOUR_PROJECT_ID.web.app
    ```
 6. `cd web && npm i && npm run build && cd ..`, then `cd functions && npm i && cd ..`
-7. `./scripts/upload-studio.sh YOUR_PROJECT_ID` (needs gcloud/gsutil logged in)
+7. `node scripts/make-studio.mjs` builds `studio-upload/index.html`. In the Firebase console go to Storage, create a folder named `studio` and upload that file into it (so the path is `studio/index.html`). Or, with gcloud installed: `./scripts/upload-studio.sh YOUR_PROJECT_ID`
 8. `firebase deploy`
 9. In the SSLCommerz merchant panel set the IPN URL to `https://YOUR_PROJECT_ID.web.app/pay/ipn`.
 

@@ -7,3 +7,4 @@ platform/web/.angular/
 platform/functions/node_modules/
 platform/.firebase/
 platform/functions/.env*
+platform/studio-upload/
