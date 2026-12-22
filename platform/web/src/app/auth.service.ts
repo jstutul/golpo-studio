@@ -4,7 +4,7 @@ import {
   Auth, EmailAuthProvider, GoogleAuthProvider, User, reauthenticateWithCredential, updatePassword, verifyBeforeUpdateEmail, createUserWithEmailAndPassword, getAuth, onAuthStateChanged,
   sendPasswordResetEmail, signInWithEmailAndPassword, signInWithPopup, signOut, updateProfile,
 } from 'firebase/auth';
-import { Firestore, doc, getDoc, getFirestore, onSnapshot } from 'firebase/firestore';
+import { Firestore, doc, getDoc, getFirestore, onSnapshot, setDoc, updateDoc } from 'firebase/firestore';
 import { firebaseConfig } from './firebase.config';
 
 export interface Sub { status: string; plan: string; expiresAt: number; }
@@ -21,28 +21,48 @@ export class AuthService {
   /** bumps when the profile changes so screens re-read the name */
   readonly rev = signal(0);
   readonly isAdmin = signal(false);
+  /** an admin has locked this account */
+  readonly locked = signal(false);
   /** true only when the server wrote an active subscription that has not expired */
-  readonly active = computed(() => { const s = this.sub(); return !!s && s.status === 'active' && s.expiresAt > Date.now(); });
+  readonly active = computed(() => { const s = this.sub(); return !this.locked() && !!s && s.status === 'active' && s.expiresAt > Date.now(); });
 
   private unsubSub: (() => void) | null = null;
-  private first: Promise<void> = new Promise<void>(() => {});
+  private unsubUser: (() => void) | null = null;
+  /** the very first "ready" promise settles together with the first sign-in check (so a page reload waits correctly) */
+  private initRes!: (p: Promise<void>) => void;
+  private first: Promise<void> = new Promise<void>(r => (this.initRes = r));
 
   constructor() {
     onAuthStateChanged(this.auth, u => {
-      /* every sign-in or sign-out starts a new "ready" promise that settles when the plan and admin flag are known */
-      let done!: () => void; this.first = new Promise<void>(r => (done = r));
+      /* every sign-in or sign-out starts a new "ready" promise that settles when plan, lock and admin flag are known */
+      let done!: () => void; const p = new Promise<void>(r => (done = r)); this.first = p; this.initRes(p);
       this.ready.set(false); this.user.set(u);
-      this.unsubSub?.(); this.unsubSub = null; this.sub.set(null); this.isAdmin.set(false);
+      this.unsubSub?.(); this.unsubSub = null; this.unsubUser?.(); this.unsubUser = null;
+      this.sub.set(null); this.isAdmin.set(false); this.locked.set(false);
       if (!u) { this.ready.set(true); done(); return; }
       const adminP = getDoc(doc(this.db, 'admins', u.uid)).then(d => this.isAdmin.set(d.exists())).catch(() => {});
-      let got = false; const fin = () => { if (!got) { got = true; adminP.then(() => { this.ready.set(true); done(); }); } };
+      this.touchUser(u);
+      let n = 0; const fin = () => { if (++n === 2) adminP.then(() => { this.ready.set(true); done(); }); };
+      let g1 = false, g2 = false;
       this.unsubSub = onSnapshot(doc(this.db, 'subscriptions', u.uid), snap => {
         const d = snap.data();
-        this.sub.set(d ? { status: d['status'], plan: d['plan'], expiresAt: d['expiresAt'] ?? 0 } : null); fin();
-      }, fin);
+        this.sub.set(d ? { status: d['status'], plan: d['plan'], expiresAt: d['expiresAt'] ?? 0 } : null); if (!g1) { g1 = true; fin(); }
+      }, () => { if (!g1) { g1 = true; fin(); } });
+      this.unsubUser = onSnapshot(doc(this.db, 'users', u.uid), snap => {
+        this.locked.set(snap.data()?.['locked'] === true); if (!g2) { g2 = true; fin(); }
+      }, () => { if (!g2) { g2 = true; fin(); } });
     });
   }
-  whenReady() { return this.first; }
+  async whenReady() { let p; do { p = this.first; await p; } while (p !== this.first); }
+
+  /** keeps one small document per person (name, email, last visit) so the admin can see the user list */
+  private async touchUser(u: User) {
+    try {
+      const ref = doc(this.db, 'users', u.uid), snap = await getDoc(ref);
+      const base = { email: u.email || '', name: u.displayName || '', lastLogin: Date.now() };
+      if (snap.exists()) await updateDoc(ref, base); else await setDoc(ref, { ...base, createdAt: Date.now() });
+    } catch { /* not important */ }
+  }
 
   async signup(name: string, email: string, pass: string) {
     const c = await createUserWithEmailAndPassword(this.auth, email, pass);

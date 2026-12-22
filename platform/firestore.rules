@@ -4,10 +4,25 @@ service cloud.firestore {
     function signedIn() { return request.auth != null; }
     // You are an admin when a document admins/<your uid> exists. Create it by hand in the console, nobody can create it from the site.
     function isAdmin() { return signedIn() && exists(/databases/$(database)/documents/admins/$(request.auth.uid)); }
+    function unlocked() {
+      return !exists(/databases/$(database)/documents/users/$(request.auth.uid))
+        || get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('locked', false) != true;
+    }
     function paid() {
-      return signedIn() && exists(/databases/$(database)/documents/subscriptions/$(request.auth.uid))
+      return signedIn() && unlocked() && exists(/databases/$(database)/documents/subscriptions/$(request.auth.uid))
         && get(/databases/$(database)/documents/subscriptions/$(request.auth.uid)).data.status == 'active'
         && get(/databases/$(database)/documents/subscriptions/$(request.auth.uid)).data.expiresAt > request.time.toMillis();
+    }
+
+    // One small document per person. A person can write their own name, email and last visit, never the "locked" flag. Only an admin can lock.
+    match /users/{uid} {
+      allow read: if signedIn() && (request.auth.uid == uid || isAdmin());
+      allow create: if signedIn() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['email', 'name', 'createdAt', 'lastLogin']);
+      allow update: if (signedIn() && request.auth.uid == uid
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['email', 'name', 'lastLogin']))
+        || isAdmin();
+      allow delete: if false;
     }
 
     match /admins/{uid} { allow read: if signedIn() && request.auth.uid == uid; allow write: if false; }

@@ -9,6 +9,7 @@ export const loggedIn: CanActivateFn = async () => {
 export const subscribed: CanActivateFn = async () => {
   const a = inject(AuthService), r = inject(Router); await a.whenReady();
   if (!a.user()) return r.createUrlTree(['/login']);
+  if (a.locked()) return r.createUrlTree(['/account']);
   return a.active() ? true : r.createUrlTree(['/pricing']);
 };
 export const admin: CanActivateFn = async () => {

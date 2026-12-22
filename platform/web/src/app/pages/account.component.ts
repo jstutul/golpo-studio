@@ -11,7 +11,8 @@ import { AuthService } from '../auth.service';
 
     <section class="card">
       <h3>Plan</h3>
-      @if (auth.active()) { <p class="ok">{{ auth.sub()?.plan }} plan, active until {{ auth.sub()?.expiresAt | date:'mediumDate' }}.</p> }
+      @if (auth.locked()) { <p class="err" role="alert">Your account is locked. Please contact support.</p> }
+      @else if (auth.active()) { <p class="ok">{{ auth.sub()?.plan }} plan, active until {{ auth.sub()?.expiresAt | date:'mediumDate' }}.</p> }
       @else if (auth.sub()) { <p class="err">Your plan ended on {{ auth.sub()?.expiresAt | date:'mediumDate' }}.</p> }
       @else { <p>No plan yet.</p> }
       <a routerLink="/pricing" class="btn">{{ auth.active() ? 'Extend plan' : 'Choose a plan' }}</a>

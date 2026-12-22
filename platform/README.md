@@ -28,6 +28,12 @@ Honest limits: payments are checked by you by hand. A paying user can see the st
 
 After you change the studio, repeat step 6.
 
+## Admin page (`/admin`)
+- **Payments:** approve or reject waiting payments, list of all payments with a status filter and total, **Download CSV**.
+- **Users:** everyone who has logged in once (name, email, status active/expired/none/locked, plan end, last login), search and filter, **Download CSV**. Per person: **Lock / Unlock** (a locked person cannot open the studio even with a paid plan), **+30 days**, **Expire now**. Each button asks "Sure?" before it acts.
+- **Studio file:** upload the studio page.
+After updating, run `firebase deploy --only firestore:rules` again (the new `users` rules), then `firebase deploy --only hosting`. People who never log in again will not appear in the list until their next login.
+
 ## Profile
 The account page lets people change name, password and email (email change needs a confirmation link) and save their own Anthropic API key for "Write with Claude". The key stays in the browser and is removed at logout. Google sign-in users manage their profile in Google.
 
