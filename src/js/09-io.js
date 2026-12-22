@@ -7,7 +7,7 @@ function idb() {
 async function idbPut(k, v) { try { const d = await idb(); await new Promise((res, rej) => { const t = d.transaction('kv', 'readwrite'); t.objectStore('kv').put(v, k); t.oncomplete = res; t.onerror = () => rej(t.error); }); } catch (e) { /* storage unavailable */ } }
 async function idbGet(k) { try { const d = await idb(); return await new Promise((res, rej) => { const q = d.transaction('kv').objectStore('kv').get(k); q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error); }); } catch (e) { return null; } }
 function persistAsset(a) { idbPut('asset:' + a.id, { kind: a.kind, name: a.name, blob: a.blob }); }
-function autosave() { idbPut('project', { p: S.p, si: S.si }); }
+function autosave() { syncDesigns(); idbPut('project', { p: S.p, si: S.si }); }
 async function loadAutosave() {
   const d = await idbGet('project'); if (!d || !d.p || !d.p.scenes) return false;
   S.p = d.p; S.si = clamp(d.si || 0, 0, S.p.scenes.length - 1);
@@ -30,6 +30,7 @@ const safeName = () => (S.p.name || 'cartoon').replace(/[^\p{L}\p{N} ._-]+/gu, '
 const b64 = blob => new Promise(r => { const f = new FileReader(); f.onload = () => r(String(f.result).split(',')[1] || ''); f.readAsDataURL(blob); });
 function unb64(s, type) { const bin = atob(s), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return new Blob([u], { type }); }
 async function saveProject() {
+  syncDesigns();
   const used = {}; for (const [id, a] of S.assets) used[id] = { kind: a.kind, name: a.name, type: a.blob.type, data: await b64(a.blob) };
   const blob = new Blob([JSON.stringify({ app: 'golpo-studio', p: S.p, assets: used })], { type: 'application/json' });
   saveFile(blob, safeName() + '.golpo.json'); toast('Project file saved');
@@ -63,7 +64,7 @@ const hasContent = p => p.scenes.some(s => s.objs.length || s.clips.length) || p
 async function saveToMine(name, asCopy) {
   if (asCopy || !S.p.pid) S.p.pid = uid();
   if (name) { S.p.name = name; $('#pname').value = name; }
-  const snap = JSON.parse(JSON.stringify(S.p));
+  syncDesigns(); const snap = JSON.parse(JSON.stringify(S.p));
   await idbPut('proj:' + S.p.pid, { id: S.p.pid, name: S.p.name || 'My cartoon', updated: Date.now(), scenes: snap.scenes.length, dur: projDur(snap), thumb: projThumb(S.p), p: snap, si: S.si });
   S.assets.forEach(persistAsset); autosave();
 }
@@ -76,6 +77,7 @@ async function keepCurrent() { if (S.p.pid || hasContent(S.p)) { const had = !!S
 async function loadProjectData(p, si) {
   S.assets.clear();
   for (const id of assetIdsOf(p)) { const r = await idbGet('asset:' + id); if (r && r.blob) await addAsset(r.kind, r.blob, r.name, id); }
+  (p.designs || []).forEach(d => { if (d && d.id && Array.isArray(d.shapes) && !myDesigns().some(x => x.id === d.id)) registerDesign(d); });
   (p.acts || []).forEach(a => { if (a && a.id && !BACTS.some(x => x.id === a.id && !x.custom)) { a.custom = true; registerAction(a); } });
   S.p = p; S.si = clamp(si || 0, 0, p.scenes.length - 1); S.t = 0; S.sel = null; S.selKey = null; S.selClip = null; S.undo = []; S.redo = [];
   $('#pname').value = S.p.name; renderLibrary(); refreshAll(); updateUndoBtns(); markDirty();

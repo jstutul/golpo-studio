@@ -23,11 +23,17 @@ function renderLibrary() {
       const g = grid(); list.forEach(p => g.appendChild(tile(p.name, thumb('char', { ...defaultChar(), ...p.c }), () => addChar({ ...defaultChar(), ...p.c }, p.name)))); el.appendChild(g);
     });
   } else if (S.tab === 'props') {
-    const g = grid(); PROPS.filter(p => p.grp !== 'horror').forEach(p => g.appendChild(tile(p.name, thumb('prop', p), () => addProp(p)))); el.appendChild(g);
+    const mineP = PROPS.filter(p => p.grp === 'mine'); add('<div class="sec"><h3>My designs</h3><button class="btn sm" data-a="dm">Design a prop</button></div>').querySelector('[data-a=dm]').addEventListener('click', () => designMaker('prop'));
+    if (mineP.length) { const gm = grid(); mineP.forEach(p => gm.appendChild(tile(p.name, thumb('prop', p), () => addProp(p)))); el.appendChild(gm); }
+    add('<div class="sec" style="margin-top:10px"><h3>Ready props</h3></div>');
+    const g = grid(); PROPS.filter(p => p.grp !== 'horror' && p.grp !== 'mine').forEach(p => g.appendChild(tile(p.name, thumb('prop', p), () => addProp(p)))); el.appendChild(g);
   } else if (S.tab === 'bgs') {
     add('<p class="hint" style="margin:0 0 10px">Sets the background for the current scene.</p>');
+    const mineB = BGS.filter(b => b.grp === 'mine'); add('<div class="sec"><h3>My designs</h3><button class="btn sm" data-a="dmb">Design a background</button></div>').querySelector('[data-a=dmb]').addEventListener('click', () => designMaker('bg'));
+    if (mineB.length) { const gm = grid(); gm.style.gridTemplateColumns = 'repeat(2,minmax(0,1fr))'; mineB.forEach(b => gm.appendChild(tile(b.name, thumb('bg', b), () => { commit(); scene().bg = { type: 'preset', id: b.id, color: '#bfe6f5', asset: null }; refreshAll(); }, 'bg'))); el.appendChild(gm); }
+    add('<div class="sec" style="margin-top:10px"><h3>Ready backgrounds</h3></div>');
     const g = grid(); g.style.gridTemplateColumns = 'repeat(2,minmax(0,1fr))';
-    BGS.filter(b => b.grp !== 'horror').forEach(b => g.appendChild(tile(b.name, thumb('bg', b), () => { commit(); scene().bg = { type: 'preset', id: b.id, color: '#bfe6f5', asset: null }; refreshAll(); }, 'bg'))); el.appendChild(g);
+    BGS.filter(b => b.grp !== 'horror' && b.grp !== 'mine').forEach(b => g.appendChild(tile(b.name, thumb('bg', b), () => { commit(); scene().bg = { type: 'preset', id: b.id, color: '#bfe6f5', asset: null }; refreshAll(); }, 'bg'))); el.appendChild(g);
     const u = add('<div class="sec" style="margin-top:14px"><h3>Your own</h3><div class="row"><button class="btn sm" data-a="bgimg">Upload picture</button><label class="row hint" style="gap:6px">Solid colour <input type="color" id="bgcol" value="#bfe6f5" aria-label="Background colour"></label></div></div>');
     u.querySelector('[data-a=bgimg]').addEventListener('click', () => pickFile('image/*', async f => { const a = await addAsset('image', f, f.name); commit(); scene().bg = { type: 'image', id: '', color: '#000', asset: a.id }; refreshAll(); }));
     u.querySelector('#bgcol').addEventListener('input', e => { scene().bg = { type: 'color', id: '', color: e.target.value, asset: null }; drawStage(); });

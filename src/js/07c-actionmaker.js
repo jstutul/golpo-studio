@@ -26,7 +26,7 @@ function actionMaker() {
   $('#amPlay').onclick = () => { AM.play = !AM.play; AM.t0 = performance.now() - AM.t * 1000; $('#amPlay').textContent = AM.play ? 'Pause' : 'Play'; };
   $('#amT').oninput = e => { AM.play = false; $('#amPlay').textContent = 'Play'; AM.t = +e.target.value; amDraw(); };
   $('#amUse').onclick = () => { const s = amSave(true); if (!s) return; const ob = selObj(); if (!ob || ob.kind !== 'char') { toast('Saved. Click a character on the stage, then press this again.', 4500); return; } commit(); setState(ob, S.t, { pose: actPoseId(s) }); refreshAll(); markDirty(); toast('"' + s.name + '" starts at the playhead. Set the pose to Stand to stop it.', 5000); };
-  $('#amSave').onclick = () => { const s = amSave(false); if (s) toast('Saved "' + s.name + '". Find it under "Pose from here on".', 4500); };
+  $('#amSave').onclick = () => { const s = amSave(false); if (s) toast('Saved "' + s.name + '". Find it under "Moving actions".', 4500); };
   $('#amCopy').onclick = async () => { const a = amClean({ ...AM.a, id: AM.a.id || (AM.a.name.toLowerCase().replace(/[^a-z0-9]+/g, '') || 'action') }); const txt = 'BACTS_ADD(' + JSON.stringify(a, null, 1) + ');'; try { await navigator.clipboard.writeText(txt); toast('Code copied. Paste it into src/data/actions.js to keep it in the project files.', 5000); } catch (e) { toast('Copy was blocked by the browser.'); } };
 }
 function amSave(quiet) {

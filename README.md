@@ -81,3 +81,6 @@ The Paste story tab also reads stories written as prose (`রহিম বলল
 - Press **Copy code** and paste the result inside `BACTS_ADD( ... )` in `src/data/actions.js` to keep an action in the project files.
 - In a script: `@name pose act_cycle`, then `@name pose stand` to stop. See `stories/actions-demo.txt`.
 - Engine: `src/js/02c-actions.js` (rules at the top), UI: `src/js/07c-actionmaker.js`.
+
+## Design maker (own props and backgrounds)
+Top bar **Design maker** (also buttons in the Props and Backgrounds tabs). Pick *Prop* or *Background*, add shapes (rectangle, rounded box, circle/oval, triangle, star, polygon, line, text), then drag to move, drag the square corner to resize, drag the round handle to turn. Colour, fade (2nd colour), outline, see-through, layers (to front/back), copy, mirror, delete, undo. Backgrounds also have sky top/bottom colours; the dashed line is where characters stand. **Save design** puts it under *My designs* in the Props or Backgrounds tab. Designs are kept in the browser and inside every project that uses them (so a saved project file opens correctly on another computer).
