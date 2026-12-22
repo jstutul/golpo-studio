@@ -216,7 +216,7 @@ function setG(g) {
   g = clamp(g, 0, totalDur()); let i = 0, acc = 0;
   for (; i < S.p.scenes.length; i++) { if (g < acc + S.p.scenes[i].dur || i === S.p.scenes.length - 1) break; acc += S.p.scenes[i].dur; }
   const changed = i !== S.si; S.si = i; S.t = clamp(g - acc, 0, S.p.scenes[i].dur);
-  if (changed) { S.selKey = null; S.selClip = null; if (S.sel && !getObj(S.sel)) S.sel = null; refreshAll(); }
+  if (changed) { S.selKey = null; S.selClip = null; if (S.sel && !getObj(S.sel)) S.sel = null; if (!S.exporting) refreshAll(); }   /* no big screen refresh in the middle of a recording: it made the video jump at scene changes */
 }
 function play() {
   if (S.playing) return; if (gTime() >= totalDur() - .05) setG(0);
@@ -227,7 +227,9 @@ function tick() {
   const g = S.g0 + (performance.now() - S.pT0) / 1000;
   const lim = S.stopAt != null ? S.stopAt : totalDur();
   if (g >= lim) { setG(Math.min(lim - .001, totalDur())); S.stopAt = null; stopPlay(); return; }
-  setG(g); drawStage(); updatePlayhead(); requestAnimationFrame(tick);
+  setG(g); drawStage();
+  if (S.vt) { const now = performance.now(); if (now - S.vtLast >= 31) { S.vt.requestFrame(); S.vtLast = now; } }
+  if (!S.exporting) updatePlayhead(); requestAnimationFrame(tick);
 }
 /* vertical (9:16) copy of the stage, used for phone exports */
 function vFrame() {

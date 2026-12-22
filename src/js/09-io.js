@@ -120,7 +120,7 @@ $('#btnNew').addEventListener('click', () => { if (S.playing) stopPlay(); newBla
 /* ---- export ---- */
 let EXP = null;
 function pickMime() {
-  const c = ['video/mp4;codecs=avc1.42E01E,mp4a.40.2', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'];
+  const c = ['video/mp4;codecs=avc1.42E01E,mp4a.40.2', 'video/mp4', 'video/webm;codecs=vp8,opus', 'video/webm;codecs=vp9,opus', 'video/webm'];
   return window.MediaRecorder ? c.find(t => MediaRecorder.isTypeSupported(t)) || '' : '';
 }
 function exportDialog() {
@@ -144,10 +144,12 @@ function startExport(mime, ext, range, fmt, title) {
   S.vx = null; let src = stage;
   if (fmt !== 'land') { const cv = document.createElement('canvas'); cv.width = 720; cv.height = 1280; S.vx = { canvas: cv, ctx: cv.getContext('2d'), mode: fmt, title: title || '', fx: W / 2 }; src = cv; }
   setG(g0); S.stopAt = S.exportOne ? gEnd : null; refreshAll();
-  const vs = src.captureStream(30), tracks = [...vs.getVideoTracks(), ...A.rec.stream.getAudioTracks()], ms = new MediaStream(tracks);
-  let mr; try { mr = new MediaRecorder(ms, mime ? { mimeType: mime, videoBitsPerSecond: 6e6 } : {}); } catch (e) { S.exporting = false; S.exportOne = false; S.vx = null; S.stopAt = null; toast('Recording could not start'); return; }
+  /* captureStream(0) + requestFrame(): the picture is sent at an even 30 fps from tick(), not only when the canvas happens to change (that gave uneven frame times and a stuttering file) */
+  const vs = src.captureStream(0); S.vt = vs.getVideoTracks()[0]; if (!S.vt || !S.vt.requestFrame) { S.vt = null; vs.getTracks().forEach(t => vs.removeTrack(t)); vs.addTrack(src.captureStream(30).getVideoTracks()[0]); } S.vtLast = 0;
+  const tracks = [...vs.getVideoTracks(), ...A.rec.stream.getAudioTracks()], ms = new MediaStream(tracks);
+  let mr; try { mr = new MediaRecorder(ms, mime ? { mimeType: mime, videoBitsPerSecond: 5e6 } : {}); } catch (e) { S.exporting = false; S.exportOne = false; S.vx = null; S.stopAt = null; toast('Recording could not start'); return; }
   EXP = { mr, cancelled: false };
-  const done = () => { S.exporting = false; S.exportOne = false; S.vx = null; S.stopAt = null; drawStage(); };
+  const done = () => { S.exporting = false; S.exportOne = false; S.vx = null; S.vt = null; S.stopAt = null; refreshAll(); drawStage(); };
   mr.ondataavailable = e => { if (e.data.size) chunks.push(e.data); };
   mr.onstop = () => { clearInterval(EXP.iv); const cancelled = EXP.cancelled; EXP = null; const tag = (fmt === 'land' ? '' : '-vertical') + (range === 'one' ? '-scene' : ''); done(); if (cancelled) return; finishExport(new Blob(chunks, { type: (mime || 'video/webm').split(';')[0] }), ext.toLowerCase(), tag); };
   $('#expBody').innerHTML = `<p style="margin-top:0">Recording... <b id="expPct">0%</b></p><div class="prog"><i id="expBar"></i></div><p class="hint">Do not switch tabs until it finishes.</p>`;
