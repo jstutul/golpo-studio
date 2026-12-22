@@ -141,7 +141,7 @@ BACTS_ADD(
 BPAIRS.push(
   { id: 'handshake', name: 'Shake hands', gap: 132, a: 'handshake', b: 'handshake' },
   { id: 'highfive', name: 'High five', gap: 120, a: 'highfive', b: 'highfive' },
-  { id: 'holdhands', name: 'Walk holding hands', gap: 66, a: 'hold_a', b: 'hold_b', same: true }
+  { id: 'holdhands', name: 'Walk holding hands', gap: 66, a: 'hold_a', b: 'hold_b', same: true, travel: 320, secs: 3 }
 );
 (function () {
   const sin = x => Math.sin(x * Math.PI * 2), cos = x => Math.cos(x * Math.PI * 2);
@@ -228,5 +228,31 @@ BPAIRS.push(
     { id: 'scarepair', name: 'Scare (second is scared)', gap: 190, a: 'pointscary', b: 'scared' },
     { id: 'lathifight', name: 'Lathi fight', gap: 150, a: 'lathiswing', b: 'lathiswing' },
     { id: 'dancepair', name: 'Dance together', gap: 140, a: 'dance', b: 'dance' }
+  );
+})();
+
+/* ---- carry, chase, more back view ---- */
+(function () {
+  const TAU = Math.PI * 2, sin = x => Math.sin(x * TAU), cos = x => Math.cos(x * TAU);
+  BACTS_ADD(
+    { id: 'carrywalk', name: 'Walk carrying someone', pair: true, dur: 1, loop: true,
+      fn(t) { const s = sin(t), c = cos(t); return { an: 72, ak: 30, fn: 78, fk: 30, tn: s * 16, kn: Math.max(0, -c) * 22, tf: -s * 16, kf: Math.max(0, c) * 22, lean: -8, y: -Math.abs(c) * 3 }; } },
+    { id: 'carried', name: 'Being carried', pair: true, dur: 1, loop: true,
+      fn(t) { const s = sin(t); return { an: 20, ak: 8, fn: 30, fk: 8, tn: 0, kn: 6, tf: 0, kf: 6, lean: 84, y: -Math.abs(cos(t)) * 3 }; } },
+    { id: 'wave_b', name: 'Wave goodbye, facing away (back)', grp: 'Back view', view: 'back', dur: .8, loop: true,
+      fn(t) { const s = sin(t / .8); return { an: 150 + s * 14, ak: 40 + s * 30, fn: 8, fk: 8 }; } },
+    { id: 'dance_b', name: 'Dance, facing away (back)', grp: 'Back view', view: 'back', dur: 1, loop: true,
+      fn(t) { const s = sin(t); return { an: 95 + s * 60, ak: 10, fn: 95 - s * 60, fk: 10, tn: 4, kn: Math.max(0, s) * 50, tf: 4, kf: Math.max(0, -s) * 50, lean: s * 5, y: -Math.abs(s) * 9 }; } },
+    { id: 'cheer_b', name: 'Cheer, facing away (back)', grp: 'Back view', view: 'back', dur: .8, loop: true,
+      fn(t) { const s = sin(t / .8); return { an: 160 + s * 14, ak: 12, fn: 160 - s * 14, fk: 12, y: -Math.abs(s) * 8 }; } },
+    { id: 'hips_b', name: 'Hands on hips, facing away (back)', grp: 'Back view', view: 'back', dur: 2, loop: true,
+      fn(t) { return { an: 40, ak: -70, fn: 40, fk: -70, y: sin(t / 2) * -1.5 }; } }
+  );
+  BPAIRS.push(
+    { id: 'chase', name: 'Chase (first runs after second)', gap: 230, a: 'run', b: 'run', same: true, travel: 420, secs: 3 },
+    { id: 'carry', name: 'Carry in arms (second is carried)', gap: -6, a: 'carrywalk', b: 'carried', same: true, bUp: 86, travel: 320, secs: 3.5 },
+    { id: 'backwalk', name: 'Back view: stand side by side', gap: 100, a: 'stand_b', b: 'stand_b', same: true },
+    { id: 'backwave', name: 'Back view: both wave goodbye', gap: 100, a: 'wave_b', b: 'wave_b', same: true },
+    { id: 'backdance', name: 'Back view: dance together', gap: 110, a: 'dance_b', b: 'dance_b', same: true }
   );
 })();

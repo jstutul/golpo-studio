@@ -253,6 +253,13 @@ function applyPair(pid, o) {
   setState(o, S.t, { pose: 'act_' + pr.a });
   setState(b, S.t, { pose: 'act_' + pr.b });
   o.autoFace = false; b.autoFace = false; o.flip = false; b.flip = !pr.same;
-  setKey(b, S.t, { x: ea.x + pr.gap, y: ea.y });
+  const by = ea.y - (pr.bUp || 0);
+  setKey(b, S.t, { x: ea.x + pr.gap, y: by });
+  if (pr.travel) {   /* both walk / run together, then stop */
+    const t2 = S.t + (pr.secs || 3);
+    if (pr.bUp) { const tm = t2 - .4, f = (tm - S.t) / (t2 - S.t); setKey(b, tm, { x: ea.x + pr.gap + pr.travel * f, y: by }); }   /* put the carried one down at the end */
+    setKey(o, t2, { x: ea.x + pr.travel, y: ea.y }); setKey(b, t2, { x: ea.x + pr.gap + pr.travel + (pr.bUp ? 80 : 0), y: ea.y });
+    setState(o, t2, { pose: 'stand' }); setState(b, t2, { pose: 'stand' });
+  }
   refreshSel(); markDirty();
 }
