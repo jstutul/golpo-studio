@@ -1,9 +1,3 @@
 env.js
 .env
 node_modules/
-platform/web/node_modules/
-platform/web/dist/
-platform/web/.angular/
-platform/functions/node_modules/
-platform/.firebase/
-platform/functions/.env*
