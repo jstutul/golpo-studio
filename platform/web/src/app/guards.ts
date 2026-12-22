@@ -11,3 +11,7 @@ export const subscribed: CanActivateFn = async () => {
   if (!a.user()) return r.createUrlTree(['/login']);
   return a.active() ? true : r.createUrlTree(['/pricing']);
 };
+export const admin: CanActivateFn = async () => {
+  const a = inject(AuthService), r = inject(Router); await a.whenReady();
+  return a.isAdmin() ? true : r.createUrlTree(['/']);
+};

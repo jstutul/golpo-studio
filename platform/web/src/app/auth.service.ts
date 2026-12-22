@@ -4,9 +4,8 @@ import {
   Auth, EmailAuthProvider, GoogleAuthProvider, User, reauthenticateWithCredential, updatePassword, verifyBeforeUpdateEmail, createUserWithEmailAndPassword, getAuth, onAuthStateChanged,
   sendPasswordResetEmail, signInWithEmailAndPassword, signInWithPopup, signOut, updateProfile,
 } from 'firebase/auth';
-import { Firestore, doc, getFirestore, onSnapshot } from 'firebase/firestore';
-import { getFunctions, httpsCallable } from 'firebase/functions';
-import { FUNCTIONS_REGION, firebaseConfig } from './firebase.config';
+import { Firestore, doc, getDoc, getFirestore, onSnapshot } from 'firebase/firestore';
+import { firebaseConfig } from './firebase.config';
 
 export interface Sub { status: string; plan: string; expiresAt: number; }
 
@@ -14,33 +13,33 @@ export interface Sub { status: string; plan: string; expiresAt: number; }
 export class AuthService {
   private app = initializeApp(firebaseConfig);
   readonly auth: Auth = getAuth(this.app);
-  private db: Firestore = getFirestore(this.app);
-  private fns = getFunctions(this.app, FUNCTIONS_REGION);
+  readonly db: Firestore = getFirestore(this.app);
 
   readonly ready = signal(false);
   readonly user = signal<User | null>(null);
   readonly sub = signal<Sub | null>(null);
   /** bumps when the profile changes so screens re-read the name */
   readonly rev = signal(0);
+  readonly isAdmin = signal(false);
   /** true only when the server wrote an active subscription that has not expired */
   readonly active = computed(() => { const s = this.sub(); return !!s && s.status === 'active' && s.expiresAt > Date.now(); });
 
   private unsubSub: (() => void) | null = null;
-  private first: Promise<void>;
+  private first: Promise<void> = new Promise<void>(() => {});
 
   constructor() {
-    this.first = new Promise(res => {
-      onAuthStateChanged(this.auth, u => {
-        this.user.set(u);
-        this.unsubSub?.(); this.unsubSub = null; this.sub.set(null);
-        if (!u) { this.ready.set(true); res(); return; }
-        let got = false;
-        this.unsubSub = onSnapshot(doc(this.db, 'subscriptions', u.uid), snap => {
-          const d = snap.data();
-          this.sub.set(d ? { status: d['status'], plan: d['plan'], expiresAt: d['expiresAt'] ?? 0 } : null);
-          if (!got) { got = true; this.ready.set(true); res(); }
-        }, () => { if (!got) { got = true; this.ready.set(true); res(); } });
-      });
+    onAuthStateChanged(this.auth, u => {
+      /* every sign-in or sign-out starts a new "ready" promise that settles when the plan and admin flag are known */
+      let done!: () => void; this.first = new Promise<void>(r => (done = r));
+      this.ready.set(false); this.user.set(u);
+      this.unsubSub?.(); this.unsubSub = null; this.sub.set(null); this.isAdmin.set(false);
+      if (!u) { this.ready.set(true); done(); return; }
+      const adminP = getDoc(doc(this.db, 'admins', u.uid)).then(d => this.isAdmin.set(d.exists())).catch(() => {});
+      let got = false; const fin = () => { if (!got) { got = true; adminP.then(() => { this.ready.set(true); done(); }); } };
+      this.unsubSub = onSnapshot(doc(this.db, 'subscriptions', u.uid), snap => {
+        const d = snap.data();
+        this.sub.set(d ? { status: d['status'], plan: d['plan'], expiresAt: d['expiresAt'] ?? 0 } : null); fin();
+      }, fin);
     });
   }
   whenReady() { return this.first; }
@@ -67,17 +66,15 @@ export class AuthService {
   getApiKey(): string { try { return localStorage.getItem('golpo_api_key') || ''; } catch { return ''; } }
   setApiKey(k: string) { try { k.trim() ? localStorage.setItem('golpo_api_key', k.trim()) : localStorage.removeItem('golpo_api_key'); } catch { /* ignore */ } }
 
-  /** asks the server to open a payment session and returns the gateway page address */
-  async startPayment(plan: string): Promise<string> {
-    const r: any = await httpsCallable(this.fns, 'startPayment')({ plan });
-    return r.data.url as string;
-  }
-  /** downloads the studio page; the server refuses it unless the subscription is active */
+  /** The studio page is stored in Firestore in compressed parts. The rules hand them out only while the plan is active. */
   async fetchStudio(): Promise<string> {
-    const token = await this.auth.currentUser!.getIdToken();
-    const r = await fetch('/api/studio', { headers: { Authorization: 'Bearer ' + token } });
-    if (r.status === 402) throw new Error('subscription');
-    if (!r.ok) throw new Error('Could not load the studio (' + r.status + ')');
-    return r.text();
+    let meta;
+    try { meta = await getDoc(doc(this.db, 'studio', 'meta')); } catch { throw new Error('subscription'); }
+    if (!meta.exists()) throw new Error('The studio has not been uploaded yet. Please try again later.');
+    const n = meta.data()['parts'] as number; let b64 = '';
+    for (let i = 0; i < n; i++) b64 += (await getDoc(doc(this.db, 'studio', 'p' + i))).data()!['d'];
+    const bin = Uint8Array.from(atob(b64), c => c.charCodeAt(0));
+    const text = await new Response(new Blob([bin]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
+    return text;
   }
 }

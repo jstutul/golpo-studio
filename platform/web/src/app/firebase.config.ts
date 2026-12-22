@@ -9,9 +9,15 @@ export const firebaseConfig = {
   appId: '1:138317411338:web:25a4cdbe631b553ce75bf3',
 };
 
-export const FUNCTIONS_REGION = 'asia-south1';
 
-/* Plans shown on the pricing page. The server has its own copy of the prices (functions/index.js): change both. */
+/* Plans: price in BDT and how many days of access an approval gives. */
+/* Manual payment: the customer sends money here, then enters the transaction id on the site, and you approve it on /admin. */
+export const PAY = {
+  bkashNumber: '01XXXXXXXXX',          // <-- put your bKash number here
+  bkashType: 'Send Money (Personal)',   // or Payment (Merchant)
+  support: 'Need help? Message us on WhatsApp / Facebook.',   // <-- edit
+};
+
 export const PLANS = [
   { id: 'monthly', name: 'Monthly', price: 499, days: 30, note: 'Pay for 30 days of full access' },
   { id: 'yearly', name: 'Yearly', price: 4999, days: 365, note: 'Two months free', best: true },

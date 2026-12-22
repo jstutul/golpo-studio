@@ -10,7 +10,7 @@ import { AuthService } from './auth.service';
         <a routerLink="/" class="brand">Golpo Studio</a>
         <nav>
           @if (auth.user()) {
-            <a routerLink="/studio">Studio</a><a routerLink="/account">Account</a>
+            <a routerLink="/studio">Studio</a><a routerLink="/account">Account</a>@if (auth.isAdmin()) { <a routerLink="/admin">Admin</a> }
             <button class="ghost" (click)="out()">Log out</button>
           } @else { <a routerLink="/login">Log in</a><a routerLink="/login" [queryParams]="{m:'signup'}" class="btn">Sign up</a> }
         </nav>
