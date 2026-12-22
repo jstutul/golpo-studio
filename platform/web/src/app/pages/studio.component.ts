@@ -16,7 +16,8 @@ export class StudioComponent implements OnInit {
   @ViewChild('f', { static: true }) f!: ElementRef<HTMLIFrameElement>;
   msg = signal('Loading the studio...');
   async ngOnInit() {
-    try { const html = await this.auth.fetchStudio(); this.f.nativeElement.srcdoc = html; this.msg.set(''); }
+    try { const html = await this.auth.fetchStudio();
+       this.f.nativeElement.srcdoc = html; this.msg.set(''); }
     catch (e: any) { this.msg.set(e.message === 'subscription' ? 'Your plan is not active. Choose a plan to continue.' : e.message); }
   }
 }

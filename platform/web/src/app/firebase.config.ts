@@ -13,7 +13,7 @@ export const firebaseConfig = {
 /* Plans: price in BDT and how many days of access an approval gives. */
 /* Manual payment: the customer sends money here, then enters the transaction id on the site, and you approve it on /admin. */
 export const PAY = {
-  bkashNumber: '01XXXXXXXXX',          // <-- put your bKash number here
+  bkashNumber: '01994914591',          // <-- put your bKash number here
   bkashType: 'Send Money (Personal)',   // or Payment (Merchant)
   support: 'Need help? Message us on WhatsApp / Facebook.',   // <-- edit
 };
