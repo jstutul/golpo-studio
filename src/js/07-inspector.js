@@ -79,6 +79,7 @@ function sceneHTML(sc) {
   <div class="row" style="margin-top:8px"><button class="btn sm" data-sa="dup">Duplicate</button><button class="btn sm" data-sa="left" ${i === 0 ? 'disabled' : ''}>Move earlier</button><button class="btn sm" data-sa="right" ${i === n - 1 ? 'disabled' : ''}>Move later</button><button class="btn sm danger" data-sa="del">Delete scene</button><button class="btn sm" data-sa="paste" ${S.clipObj ? '' : 'disabled'}>Paste object</button></div>
   <p class="hint" style="margin-top:8px">Background: ${b.type === 'preset' ? esc(bgById(b.id).name) : b.type === 'color' ? 'solid colour' : 'your picture'}. Change it in the Backgrounds tab.</p></div>
   <div class="sec"><h3>Camera</h3>
+  ${camShotsHTML(sc)}
   <div class="field"><label for="czA">Zoom start</label><input type="number" id="czA" data-cam="zA" min="1" max="3" step="0.1" value="${(sc.cam && sc.cam.zA) || 1}"></div>
   <div class="field"><label for="czB">Zoom end</label><input type="number" id="czB" data-cam="zB" min="1" max="3" step="0.1" value="${(sc.cam && sc.cam.zB) || 1}"></div>
   <div class="field"><label for="cfx">Focus across %</label><input type="number" id="cfx" data-cam="fx" min="0" max="100" step="5" value="${Math.round(((sc.cam && sc.cam.fx != null) ? sc.cam.fx : .5) * 100)}"></div>
@@ -88,7 +89,7 @@ function sceneHTML(sc) {
   <div class="field"><label for="csb">Shake to s</label><input type="number" id="csb" data-cam="shB" min="0" step="0.5" value="${(sc.cam && sc.cam.shB) || sc.dur}"></div>
   <div class="row" style="margin-bottom:6px"><button class="btn sm" data-camp="zin">Slow zoom in</button><button class="btn sm" data-camp="zout">Zoom out</button><button class="btn sm" data-camp="hit">Shake hit</button><button class="btn sm" data-camp="reset">Reset</button></div>
   <label class="row hint" style="gap:6px"><input type="checkbox" data-campv ${S.camPrev ? 'checked' : ''}> Preview camera (editing pauses)</label>
-  <p class="hint" style="margin:6px 0 0">Select a character and press "Camera focus here" to aim the camera at it.</p></div>
+  <p class="hint" style="margin:6px 0 0">Select a character and press "Camera focus here" to aim the camera at it. Zoom start/end below are used only when the scene has no shots.</p></div>
   <div class="sec"><h3>Mood effects</h3><div class="chips">${Object.entries({ vig: 'Dark edges', fog: 'Fog', light: 'Lightning', rain: 'Rain', red: 'Red tint', flick: 'Flicker' }).map(([k, v]) => `<button class="chip ${sc.fx && sc.fx[k] ? 'on' : ''}" data-fx="${k}">${v}</button>`).join('')}</div></div>
   <div class="sec"><h3>Whole video</h3>
   <div class="field"><label for="subs">Subtitles</label><select id="subs" data-g="subs"><option value="bubble" ${S.p.subs === 'bubble' ? 'selected' : ''}>Speech bubbles</option><option value="bar" ${S.p.subs === 'bar' ? 'selected' : ''}>Bottom bar</option><option value="off" ${S.p.subs === 'off' ? 'selected' : ''}>Off</option></select></div>
@@ -173,6 +174,11 @@ insp.addEventListener('change', e => {
   else if (d.g) { commit(); S.p[d.g] = t.value; drawStage(); markDirty(); }
   else if (d.wm) { commit(); S.p.wm = S.p.wm || {}; S.p.wm[d.wm] = t.value; drawStage(); markDirty(); }
   else if (d.g2) { commit(); S.p.shadow = t.checked; drawStage(); markDirty(); }
+  else if (d.ck) {
+    const ks = sc.cam && sc.cam.k, k = ks && ks[+d.i]; if (!k) return; commit(); let v = +t.value;
+    if (d.ck === 't') k.t = clamp(snapT(v || 0), 0, sc.dur); else if (d.ck === 'z') k.z = clamp(v || 1, 1, 4); else k.m = clamp(v < 0 ? 0 : v, 0, 10);
+    ks.sort((a, b) => a.t - b.t); refreshSel(); markDirty();
+  }
   else if (d.cam) { commit(); sc.cam = sc.cam || {}; let v = +t.value || 0; if (d.cam === 'fx' || d.cam === 'fy') v = clamp(v / 100, 0, 1); else if (d.cam === 'zA' || d.cam === 'zB') v = clamp(v || 1, 1, 3); sc.cam[d.cam] = v; drawStage(); markDirty(); }
   else if (d.campv !== undefined) { S.camPrev = t.checked; if (t.checked && S.sel) { S.sel = null; refreshSel(); } else drawStage(); }
   else if (o && d.k) { commit(); let v = +t.value; if (d.k === 's') v = clamp(v / 100, .1, 6); if (d.k === 'o') v = clamp(v / 100, 0, 1); setKey(o, S.t, { [d.k]: r2(v) }); refreshTL(); markDirty(); }
@@ -192,9 +198,16 @@ insp.addEventListener('click', e => {
   const b = e.target.closest('button,[data-cl]'); if (!b) return; const d = b.dataset, o = selObj(), sc = scene();
   if (d.cl) { S.selClip = d.cl; S.sel = null; refreshSel(); const c = sc.clips.find(q => q.id === d.cl); if (c) seekScene(c.start); return; }
   if (d.sa) { ({ wmlogo: () => pickFile('image/*', async f => { const a = await addAsset('image', f, f.name); commit(); S.p.wm = S.p.wm || {}; S.p.wm.asset = a.id; refreshAll(); markDirty(); }), wmclear: () => { commit(); if (S.p.wm) S.p.wm.asset = null; refreshAll(); markDirty(); }, srt: exportSrt, dup: dupScene, del: delScene, paste: pasteObj, left: () => moveScene(-1), right: () => moveScene(1) })[d.sa](); return; }
+  if (d.camp === 'frame') { S.frameMode = !S.frameMode; S.frameRect = null; if (S.frameMode) { S.camPrev = false; S.sel = null; S.selKey = null; S.selClip = null; } stage.style.cursor = S.frameMode ? 'crosshair' : 'default'; refreshSel(); if (S.frameMode) toast('Drag a box on the picture over the part to zoom into.'); return; }
+  if (d.camp === 'addfull') { addCamShot(1, .5, .5); return; }
+  if (d.camp === 'go' || d.camp === 'del') {
+    const ks = sc.cam && sc.cam.k, i = +d.i; if (!ks || !ks[i]) return;
+    if (d.camp === 'go') { seekScene(ks[i].t); return; }
+    commit(); ks.splice(i, 1); if (!ks.length) delete sc.cam.k; refreshSel(); markDirty(); return;
+  }
   if (d.camp) {
     commit(); sc.cam = sc.cam || {};
-    if (d.camp === 'zin') { sc.cam.zA = 1; sc.cam.zB = 1.35; } else if (d.camp === 'zout') { sc.cam.zA = 1.4; sc.cam.zB = 1; }
+    if (d.camp === 'zin') { delete sc.cam.k; sc.cam.zA = 1; sc.cam.zB = 1.35; } else if (d.camp === 'zout') { delete sc.cam.k; sc.cam.zA = 1.4; sc.cam.zB = 1; }
     else if (d.camp === 'hit') { sc.cam.sh = 14; sc.cam.shA = snapT(S.t); sc.cam.shB = snapT(S.t) + .6; } else sc.cam = null;
     refreshSel(); markDirty(); return;
   }
@@ -262,4 +275,27 @@ function applyPair(pid, o) {
     setState(o, t2, { pose: 'stand' }); setState(b, t2, { pose: 'stand' });
   }
   refreshSel(); markDirty();
+}
+
+
+/* camera shots: list in the scene panel, and adding one (from a dragged box, a click, or "zoom out here") */
+function camShotsHTML(sc) {
+  const ks = (sc.cam && sc.cam.k) || [];
+  const rows = ks.map((k, i) => `<div style="border:1px solid var(--line,#d6ddd9);border-radius:8px;padding:6px 8px;margin-bottom:6px">
+    <div class="row" style="justify-content:space-between"><button class="btn sm" data-camp="go" data-i="${i}" title="Jump to this shot">Shot ${i + 1}</button><button class="btn sm danger" data-camp="del" data-i="${i}">Delete</button></div>
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:6px">
+    <label class="hint">At (s)<input type="number" data-ck="t" data-i="${i}" min="0" max="${sc.dur}" step="0.5" value="${k.t}"></label>
+    <label class="hint">Zoom (x)<input type="number" data-ck="z" data-i="${i}" min="1" max="4" step="0.1" value="${k.z}"></label>
+    <label class="hint">Move (s)<input type="number" data-ck="m" data-i="${i}" min="0" max="10" step="0.5" value="${k.m == null ? 1 : k.m}"></label></div></div>`).join('');
+  return `<div class="row" style="margin-bottom:6px"><button class="btn sm ${S.frameMode ? 'primary' : ''}" data-camp="frame">${S.frameMode ? 'Cancel framing' : 'Frame a portion'}</button><button class="btn sm" data-camp="addfull" title="Add a shot at the playhead that shows the whole picture">Zoom out here</button></div>
+  ${ks.length ? rows + '<p class="hint" style="margin:0 0 8px">Each shot: time it is in place, zoom, and seconds the camera takes to move there.</p>' : '<p class="hint" style="margin:0 0 8px">Move the playhead, press "Frame a portion", then drag a box on the picture. The camera zooms there at that time. Add more shots for more zooms.</p>'}`;
+}
+function addCamShot(z, fx, fy) {
+  const sc = scene(); commit(); sc.cam = sc.cam || {}; const ks = sc.cam.k = sc.cam.k || [], t = clamp(snapT(S.t), 0, sc.dur);
+  const old = ks.findIndex(k => Math.abs(k.t - t) < .05), shot = { t, z, fx, fy, m: t === 0 ? 0 : 1 };
+  if (old >= 0) ks[old] = shot; else ks.push(shot);
+  ks.sort((a, b) => a.t - b.t);
+  S.frameMode = false; S.frameRect = null; stage.style.cursor = 'default'; S.camPrev = true; S.sel = null;
+  refreshSel(); markDirty();
+  toast('Shot added at ' + t + 's. Preview camera is on (untick it in the scene panel to edit).');
 }

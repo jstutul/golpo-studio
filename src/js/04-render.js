@@ -135,13 +135,27 @@ function renderTransition(ctx, sc, si, t, opts) {
   if (opts.sel && S.sel) { const so = sc.objs.find(q => q.id === S.sel); if (so) drawSel(ctx, so, t); }
   ctx.restore();
 }
+/* camera shots: each has the time it must be in place (t), zoom (z), focus (fx, fy) and how long the move takes (m).
+   The camera holds the previous shot, then glides to the next one just before its time. */
+function camShotState(ks, t) {
+  let cur = { z: 1, fx: .5, fy: .5 }, prevT = 0;
+  for (const k of ks) {
+    const m = k.m == null ? 1 : k.m, a = Math.max(k.t - m, prevT);
+    if (t >= k.t) { cur = { z: k.z, fx: k.fx, fy: k.fy }; prevT = k.t; continue; }
+    if (t > a) { const u = EASE.inout(clamp((t - a) / Math.max(.05, k.t - a), 0, 1)); cur = { z: lerp(cur.z, k.z, u), fx: lerp(cur.fx, k.fx, u), fy: lerp(cur.fy, k.fy, u) }; }
+    break;
+  }
+  return cur;
+}
 function camState(sc, t) {
   const c = sc.cam; if (!c) return null;
-  const u = clamp(t / Math.max(.1, sc.dur), 0, 1), z = lerp(c.zA || 1, c.zB || 1, u);
+  let z, fxx = c.fx, fyy = c.fy;
+  if (c.k && c.k.length) { const q = camShotState(c.k, t); z = q.z; fxx = q.fx; fyy = q.fy; }
+  else { const u = clamp(t / Math.max(.1, sc.dur), 0, 1); z = lerp(c.zA || 1, c.zB || 1, u); }
   let sx = 0, sy = 0;
   if (c.sh && t >= (c.shA || 0) && t <= (c.shB == null ? sc.dur : c.shB)) { const a = c.shA || 0, b = c.shB == null ? sc.dur : c.shB, k = 1 - (t - a) / Math.max(.2, b - a) * .6; sx = (Math.sin(t * 53) + .6 * Math.sin(t * 31 + 1)) * c.sh * k; sy = (Math.sin(t * 47 + 2) + .6 * Math.sin(t * 29)) * c.sh * k * .7; }
   if (z <= 1.001 && !sx && !sy) return null;
-  const hw = W / (2 * z), hh = H / (2 * z), cx = clamp((c.fx == null ? .5 : c.fx) * W, hw, W - hw), cy = clamp((c.fy == null ? .5 : c.fy) * H, hh, H - hh);
+  const hw = W / (2 * z), hh = H / (2 * z), cx = clamp((fxx == null ? .5 : fxx) * W, hw, W - hw), cy = clamp((fyy == null ? .5 : fyy) * H, hh, H - hh);
   return { z, cx, cy, sx, sy };
 }
 function drawFX(ctx, sc, t) {
@@ -171,7 +185,24 @@ function renderScene(ctx, sc, t, opts) {
   if (opts.sel && S.sel) { const so = sc.objs.find(q => q.id === S.sel); if (so) drawSel(ctx, so, t); }
   ctx.restore();
 }
-function drawStage() { renderScene(sctx, scene(), S.t, { sel: !S.playing && !S.exporting && !S.camPrev }); if (S.vx) vFrame(); }
+function drawStage() {
+  renderScene(sctx, scene(), S.t, { sel: !S.playing && !S.exporting && !S.camPrev && !S.frameMode });
+  if (S.frameMode && !S.exporting) drawFrameBox(sctx);
+  if (S.vx) vFrame();
+}
+/* "Frame a portion": the dashed box shows what the camera will fill the screen with */
+function drawFrameBox(ctx) {
+  ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0);
+  const r = S.frameRect;
+  if (r) {
+    ctx.fillStyle = 'rgba(0,0,0,.45)'; ctx.beginPath(); ctx.rect(0, 0, W, H); ctx.rect(r.x, r.y, r.w, r.h); ctx.fill('evenodd');
+    ctx.setLineDash([14, 9]); ctx.lineWidth = 4; ctx.strokeStyle = '#ffd34d'; ctx.strokeRect(r.x, r.y, r.w, r.h);
+  } else {
+    ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.fillRect(0, H - 56, W, 56); ctx.fillStyle = '#fff'; ctx.font = '600 26px sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText('Drag a box over the part you want to zoom into (or just click a spot)', W / 2, H - 19);
+  }
+  ctx.restore();
+}
 
 /* ---- pointer editing ---- */
 let DRAG = null;
@@ -185,8 +216,15 @@ function hitTest(p) {
   }
   return null;
 }
+/* frame mode: drag a box (kept 16:9) to make a camera shot */
+let FR = null;
+function frameRectFrom(a, b) {
+  const dx = b.x - a.x, dy = b.y - a.y, w = Math.max(Math.abs(dx), Math.abs(dy) * W / H), h = w * H / W, sx = dx < 0 ? -1 : 1, sy = dy < 0 ? -1 : 1;
+  return { x: sx > 0 ? a.x : a.x - w, y: sy > 0 ? a.y : a.y - h, w, h };
+}
 stage.addEventListener('pointerdown', e => {
   if (S.playing) return;
+  if (S.frameMode) { FR = { p0: stagePt(e) }; S.frameRect = null; stage.setPointerCapture(e.pointerId); e.preventDefault(); return; }
   if (S.camPrev) { toast('Turn off Preview camera in the scene panel to edit.'); return; }
   const p = stagePt(e), so = selObj(); let mode = null, o = null;
   if (so) { const h = handlesOf(so, S.t); if (dist(p, h.scale) < 18) { mode = 'scale'; o = so; } else if (dist(p, h.rot) < 18) { mode = 'rot'; o = so; } }
@@ -201,6 +239,7 @@ stage.addEventListener('pointerdown', e => {
 });
 stage.addEventListener('pointermove', e => {
   const p = stagePt(e);
+  if (FR) { S.frameRect = frameRectFrom(FR.p0, p); drawStage(); return; }
   if (!DRAG) { if (!S.playing) { const so = selObj(); let cur = 'default'; if (so) { const h = handlesOf(so, S.t); if (dist(p, h.scale) < 18 || dist(p, h.rot) < 18) cur = 'pointer'; } if (cur === 'default' && hitTest(p)) cur = 'move'; stage.style.cursor = cur; } return; }
   const { mode, o, p0, ev0, c0 } = DRAG;
   if (mode === 'move') setKey(o, S.t, { x: r2(ev0.x + p.x - p0.x), y: r2(ev0.y + p.y - p0.y) });
@@ -209,7 +248,13 @@ stage.addEventListener('pointermove', e => {
   drawStage(); syncInspectorFields();
 });
 const endDrag = () => { if (!DRAG) return; DRAG = null; renderTimeline(); markDirty(); };
-stage.addEventListener('pointerup', endDrag); stage.addEventListener('pointercancel', endDrag);
+function endFrame(e) {
+  if (!FR) return; const p = stagePt(e), p0 = FR.p0; FR = null;
+  let r = frameRectFrom(p0, p), z;
+  if (r.w < 40) { z = 1.8; r = { x: p0.x - W / z / 2, y: p0.y - H / z / 2, w: W / z, h: H / z }; } else z = clamp(W / r.w, 1, 4);
+  addCamShot(r2(z), r2(clamp((r.x + r.w / 2) / W, 0, 1)), r2(clamp((r.y + r.h / 2) / H, 0, 1)));
+}
+stage.addEventListener('pointerup', e => { if (FR) endFrame(e); else endDrag(); }); stage.addEventListener('pointercancel', e => { if (FR) { FR = null; S.frameRect = null; drawStage(); } else endDrag(); });
 
 /* ---- transport ---- */
 function setG(g) {
