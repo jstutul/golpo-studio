@@ -294,7 +294,9 @@ function camShotsHTML(sc) {
     <label class="hint">At (s)<input type="number" data-ck="t" data-i="${i}" min="0" max="${sc.dur}" step="0.5" value="${k.t}"></label>
     <label class="hint">Zoom (x)<input type="number" data-ck="z" data-i="${i}" min="1" max="4" step="0.1" value="${k.z}"></label>
     <label class="hint">Move (s)<input type="number" data-ck="m" data-i="${i}" min="0" max="10" step="0.5" value="${k.m == null ? 1 : k.m}"></label></div></div>`).join('');
-  return `<div class="row" style="margin-bottom:6px"><button class="btn sm ${S.frameMode ? 'primary' : ''}" data-camp="frame">${S.frameMode ? 'Cancel framing' : 'Frame a portion'}</button><button class="btn sm" data-camp="addfull" title="Add a shot at the playhead that shows the whole picture">Zoom out here</button></div>
+  const c = sc.cam, on = c && ((c.k && c.k.length) || (c.zA && c.zA !== 1) || (c.zB && c.zB !== 1)), shk = c && c.sh;
+  const status = on || shk ? `<div class="row" style="justify-content:space-between;gap:6px;margin-bottom:8px;padding:6px 8px;border-radius:8px;background:#fff3cd;color:#5c4400"><span class="hint" style="color:inherit">Camera is ON in this scene: ${c.k && c.k.length ? c.k.length + ' zoom shot' + (c.k.length > 1 ? 's' : '') : on ? 'zoom ' + (c.zA || 1) + ' to ' + (c.zB || 1) : ''}${shk ? (on ? ', ' : '') + 'shake' : ''}. It zooms when you play.</span><button class="btn sm" data-camp="reset">Turn camera off</button></div>` : '';
+  return status + `<div class="row" style="margin-bottom:6px"><button class="btn sm ${S.frameMode ? 'primary' : ''}" data-camp="frame">${S.frameMode ? 'Cancel framing' : 'Frame a portion'}</button><button class="btn sm" data-camp="addfull" title="Add a shot at the playhead that shows the whole picture">Zoom out here</button></div>
   ${ks.length ? rows + '<p class="hint" style="margin:0 0 8px">Each shot: time it is in place, zoom, and seconds the camera takes to move there.</p>' : '<p class="hint" style="margin:0 0 8px">Move the playhead, press "Frame a portion", then drag a box on the picture. The camera zooms there at that time. Add more shots for more zooms.</p>'}`;
 }
 function addCamShot(z, fx, fy) {
