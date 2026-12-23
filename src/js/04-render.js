@@ -44,7 +44,7 @@ function drawBG(ctx, sc, t) {
   if (b.type === 'color') { ctx.fillStyle = b.color; ctx.fillRect(0, 0, W, H); return; }
   if (b.type === 'image') {
     const a = S.assets.get(b.asset);
-    if (a && a.img && a.img.complete && a.img.naturalWidth) { const k = Math.max(W / a.img.naturalWidth, H / a.img.naturalHeight), w = a.img.naturalWidth * k, h = a.img.naturalHeight * k; ctx.drawImage(a.img, (W - w) / 2, (H - h) / 2, w, h); }
+    if (a && a.img && a.img.complete && a.img.naturalWidth) { const k = Math.max(W / a.img.naturalWidth, H / a.img.naturalHeight), w = a.img.naturalWidth * k, h = a.img.naturalHeight * k; ctx.drawImage(a.bmp || a.img, (W - w) / 2, (H - h) / 2, w, h); }
     else { ctx.fillStyle = '#9aa8a0'; ctx.fillRect(0, 0, W, H); }
     return;
   }
@@ -60,8 +60,8 @@ function drawObject(ctx, sc, o, t) {
     drawChar(ctx, o.char, { t, pt: t - st.t, pose: st.pose, expr: st.expr, mouth: mouthAt(sc, o, t), walk: ev.spd > 14 && st.pose === 'stand', dist: pathDist(o, t), sc: ev.s, run: ev.spd > 330, shape: shapeAt(sc, o, t) });
   } else if (o.kind === 'prop') propById(o.key).draw(ctx, t);
   else if (o.kind === 'image') {
-    const a = S.assets.get(o.asset);
-    if (a && a.img && a.img.complete && a.img.naturalWidth) ctx.drawImage(a.img, -o.iw / 2, -o.ih, o.iw, o.ih);
+    const a = S.assets.get(frameAsset(o, t));
+    if (a && a.img && a.img.complete && a.img.naturalWidth) ctx.drawImage(a.bmp || a.img, -o.iw / 2, -o.ih, o.iw, o.ih);
     else { ctx.fillStyle = 'rgba(120,130,125,.4)'; ctx.fillRect(-o.iw / 2, -o.ih, o.iw, o.ih); }
   } else {
     const tx = o.text; ctx.font = (tx.bold ? '700 ' : '500 ') + tx.size + 'px ' + FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
@@ -137,6 +137,11 @@ function renderTransition(ctx, sc, si, t, opts) {
 }
 /* camera shots: each has the time it must be in place (t), zoom (z), focus (fx, fy) and how long the move takes (m).
    The camera holds the previous shot, then glides to the next one just before its time. */
+/* an animated picture (frames from a Flash export) shows frame number (time x fps), looping unless told not to */
+function frameAsset(o, t) {
+  const f = o.frames; if (!f || !f.length) return o.asset;
+  const i = Math.floor(Math.max(0, t) * (o.fps || 12)); return f[o.loop === false ? Math.min(i, f.length - 1) : i % f.length];
+}
 function camShotState(ks, t) {
   let cur = { z: 1, fx: .5, fy: .5 }, prevT = 0;
   for (const k of ks) {

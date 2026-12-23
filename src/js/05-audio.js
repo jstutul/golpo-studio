@@ -53,9 +53,46 @@ function computeEnv(buf) {
   computeEnv.lastShape = shp; computeEnv.lastPeak = peak;
   return out;
 }
+/* an SVG with no width/height (common in exports) has no size to draw at: give it one from its viewBox */
+async function fixSvg(blob) {
+  try {
+    const doc = new DOMParser().parseFromString(await blob.text(), 'image/svg+xml'), el = doc.documentElement;
+    if (!el || el.nodeName.toLowerCase() !== 'svg' || doc.querySelector('parsererror')) return blob;
+    const num = v => { const m = /^\s*([\d.]+)\s*(px)?\s*$/.exec(v || ''); return m ? +m[1] : 0; };
+    let w = num(el.getAttribute('width')), h = num(el.getAttribute('height'));
+    const vb = (el.getAttribute('viewBox') || '').trim().split(/[\s,]+/).map(Number), hasVb = vb.length === 4 && vb[2] > 0 && vb[3] > 0;
+    let hasVb2 = false;
+    if (!(w && h)) {
+      if (hasVb) { if (w) h = w * vb[3] / vb[2]; else if (h) w = h * vb[2] / vb[3]; else { w = vb[2]; h = vb[3]; } } else {
+        /* no size at all: measure the drawing itself */
+        try {
+          const host = document.createElement('div'); host.style.cssText = 'position:absolute;left:-9999px;top:0;width:0;height:0;overflow:hidden'; const probe = document.importNode(el, true); host.appendChild(probe); document.body.appendChild(host);
+          const bb = probe.getBBox(); host.remove();
+          if (bb.width > 0 && bb.height > 0) { vb.splice(0, 4, bb.x, bb.y, bb.width, bb.height); el.setAttribute('viewBox', [bb.x, bb.y, bb.width, bb.height].map(r2).join(' ')); hasVb2 = true; w = w || bb.width; h = h || bb.height; if (w && !el.getAttribute('height')) h = w * bb.height / bb.width; }
+        } catch (e) { /* fall back to a default size below */ }
+        w = w || 300; h = h || 300;
+      }
+      el.setAttribute('width', r2(w)); el.setAttribute('height', r2(h)); if (!hasVb && !hasVb2) el.setAttribute('viewBox', '0 0 ' + r2(w) + ' ' + r2(h));
+    }
+    if (!el.getAttribute('xmlns')) el.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+    return new Blob([new XMLSerializer().serializeToString(el)], { type: 'image/svg+xml' });
+  } catch (e) { return blob; }
+}
+const isSvgFile = (blob, name) => (blob.type || '') === 'image/svg+xml' || /\.svg$/i.test(name || '');
+let BMP_PX = 0;   /* pixels held in cached SVG bitmaps, kept under a limit */
 async function addAsset(kind, blob, name, id) {
+  if (kind === 'image' && isSvgFile(blob, name)) blob = await fixSvg(blob);
   id = id || uid(); const a = { id, kind, name: name || 'file', blob, url: URL.createObjectURL(blob) };
-  if (kind === 'image') { a.img = new Image(); await new Promise(r => { a.img.onload = r; a.img.onerror = r; a.img.src = a.url; }); }
+  if (kind === 'image') {
+    a.img = new Image(); await new Promise(r => { a.img.onload = r; a.img.onerror = r; a.img.src = a.url; });
+    /* draw an SVG once into a bitmap: drawing the vector again every frame is slow for big Flash-style art */
+    if (isSvgFile(blob, name) && a.img.naturalWidth) {
+      try {
+        const nw = a.img.naturalWidth, nh = a.img.naturalHeight, k = clamp(1400 / Math.max(nw, nh), .05, 8), cw = Math.max(1, Math.round(nw * k)), ch = Math.max(1, Math.round(nh * k));
+        if (BMP_PX + cw * ch < 60e6) { const c = document.createElement('canvas'); c.width = cw; c.height = ch; c.getContext('2d').drawImage(a.img, 0, 0, cw, ch); a.bmp = c; BMP_PX += cw * ch; }
+      } catch (e) { /* keep the vector image */ }
+    }
+  }
   else { ensureAudio(); try { a.buf = await A.ctx.decodeAudioData(await blob.arrayBuffer()); a.env = computeEnv(a.buf); a.shp = computeEnv.lastShape; a.dur = a.buf.duration; a.gain = computeEnv.lastPeak > .01 ? clamp(.85 / computeEnv.lastPeak, 1, 4) : 1; } catch (e) { a.err = true; } }
   S.assets.set(id, a); if (typeof persistAsset === 'function') persistAsset(a); return a;
 }

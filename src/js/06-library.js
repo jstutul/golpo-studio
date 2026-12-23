@@ -45,7 +45,12 @@ function renderLibrary() {
     add('<div class="sec" style="margin-top:12px"><h3>Scary backgrounds</h3></div>'); const gb = grid(); gb.style.gridTemplateColumns = 'repeat(2,minmax(0,1fr))';
     BGS.filter(b => b.grp === 'horror').forEach(b => gb.appendChild(tile(b.name, thumb('bg', b), () => { commit(); scene().bg = { type: 'preset', id: b.id, color: '#000', asset: null }; refreshAll(); }, 'bg'))); el.appendChild(gb);
   } else if (S.tab === 'media') {
-    add('<div class="sec"><h3>Pictures</h3><p class="hint" style="margin:0 0 8px">Add your own PNG, SVG, JPG or WebP. Cut-out characters with a see-through background look best.</p><button class="btn sm" data-a="img">Upload picture</button></div>').querySelector('[data-a=img]').addEventListener('click', () => pickFile('image/*', f => addImageObj(f)));
+    const mq = add(`<div class="sec"><h3>Pictures</h3><p class="hint" style="margin:0 0 8px">Add your own PNG, SVG, JPG or WebP. Cut-out characters with a see-through background look best.</p><button class="btn sm" data-a="img">Upload picture</button> <button class="btn sm" data-a="frames">Upload animation frames</button>
+    <p class="hint" style="margin:8px 0 4px">Animation frames: pick many pictures at once (for example frame1.svg, frame2.svg ... from a Flash export). They play one after another like a flip book.</p>
+    <details style="margin-top:6px"><summary class="hint" style="cursor:pointer">Paste SVG code</summary><textarea id="svgCode" aria-label="SVG code" placeholder="&lt;svg ...&gt; ... &lt;/svg&gt;" style="margin-top:6px;min-height:90px"></textarea><button class="btn sm" data-a="svgpaste" style="margin-top:6px">Add this SVG</button></details></div>`);
+    mq.querySelector('[data-a=img]').addEventListener('click', () => pickFile('image/*,.svg', f => addImageObj(f)));
+    mq.querySelector('[data-a=frames]').addEventListener('click', () => pickFiles('image/*,.svg', fs => addFrameObj(fs)));
+    mq.querySelector('[data-a=svgpaste]').addEventListener('click', () => { const t = mq.querySelector('#svgCode').value.trim(); if (!/<svg[\s>]/i.test(t)) { toast('That does not look like SVG code (it should start with <svg).'); return; } addImageObj(new File([t], 'Pasted SVG.svg', { type: 'image/svg+xml' })); });
     const sf = add('<div class="sec"><h3>Sound effects</h3><p class="hint" style="margin:0 0 8px">Click to hear it and place it at the playhead.</p><div class="chips" id="sfxChips"></div></div>');
     Object.entries(SFX_NAMES).forEach(([k, v]) => { const b = document.createElement('button'); b.className = 'chip'; b.textContent = v; b.addEventListener('click', () => addSfx(k)); sf.querySelector('#sfxChips').appendChild(b); });
     const m = S.p.music, ma = m.asset && S.assets.get(m.asset);
@@ -61,8 +66,12 @@ function renderLibrary() {
     t.querySelector('[data-a=t2]').addEventListener('click', () => addText('ছোট লেখা', 52, 640));
   }
 }
+function pickFiles(accept, cb) {
+  const inp = $('#fileAny'); inp.accept = accept; inp.value = ''; inp.multiple = true;
+  inp.onchange = () => { const fs = [...(inp.files || [])]; inp.multiple = false; if (fs.length) Promise.resolve(cb(fs)).catch(e => toast('Could not open those files')); }; inp.click();
+}
 function pickFile(accept, cb) {
-  const inp = $('#fileAny'); inp.accept = accept; inp.value = ''; inp.onchange = () => { const f = inp.files && inp.files[0]; if (f) Promise.resolve(cb(f)).catch(e => toast('Could not open that file')); }; inp.click();
+  const inp = $('#fileAny'); inp.accept = accept; inp.value = ''; inp.multiple = false; inp.onchange = () => { const f = inp.files && inp.files[0]; if (f) Promise.resolve(cb(f)).catch(e => toast('Could not open that file')); }; inp.click();
 }
 
 /* ---- adding things ---- */
@@ -75,7 +84,7 @@ function addProp(p) {
 }
 function addText(str, size, y) { addObj(mkObj('text', 'Text', { text: { str, size, color: '#ffffff', bold: true, outline: true } }, W / 2, y)); }
 async function addImageObj(f) {
-  const a = await addAsset('image', f, f.name), nw = a.img.naturalWidth || 300, nh = a.img.naturalHeight || 300, k = Math.min(1, 320 / Math.max(nw, nh));
+  const a = await addAsset('image', f, f.name), nw = a.img.naturalWidth || 300, nh = a.img.naturalHeight || 300, k = (isSvgFile(f, f.name) ? 320 : Math.min(320, Math.max(nw, nh))) / Math.max(nw, nh);
   addObj(mkObj('image', f.name.replace(/\.[^.]+$/, ''), { asset: a.id, iw: Math.round(nw * k), ih: Math.round(nh * k) }, W / 2, GROUND));
 }
 function addSfx(name) {
@@ -143,4 +152,18 @@ function delScene() { if (S.p.scenes.length < 2) { toast('A video needs at least
 function moveScene(d) { const j = S.si + d; if (j < 0 || j >= S.p.scenes.length) return; commit(); const a = S.p.scenes; [a[S.si], a[j]] = [a[j], a[S.si]]; S.si = j; refreshAll(); markDirty(); }
 function renderSceneTabs() {
   $('#sceneTabs').innerHTML = S.p.scenes.map((s, i) => `<button data-sc="${i}" class="${i === S.si ? 'on' : ''}">${esc(s.name)}</button>`).join('');
+}
+
+/* many pictures -> one animated picture (a flip book) */
+async function addFrameObj(files) {
+  files = files.filter(f => /^image\//.test(f.type) || /\.svg$/i.test(f.name)).sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
+  if (!files.length) { toast('Pick picture files (SVG, PNG, JPG or WebP).'); return; }
+  if (files.length > 150) { toast('Using the first 150 frames.'); files = files.slice(0, 150); }
+  const ids = []; let first = null;
+  for (const f of files) { const a = await addAsset('image', f, f.name); if (!a.img.naturalWidth) continue; ids.push(a.id); if (!first) first = a; }
+  if (!first) { toast('Could not read those pictures.'); return; }
+  const nw = first.img.naturalWidth, nh = first.img.naturalHeight, k = (isSvgFile(files[0], files[0].name) ? 320 : Math.min(320, Math.max(nw, nh))) / Math.max(nw, nh);
+  const base = files[0].name.replace(/\.[^.]+$/, '').replace(/[\s_-]*\d+$/, '') || 'Animation';
+  addObj(mkObj('image', base, { asset: ids[0], frames: ids, fps: 12, loop: true, iw: Math.round(nw * k), ih: Math.round(nh * k) }, W / 2, GROUND));
+  toast(ids.length + ' frames added. Press play to see it move. Change the speed in the right panel.');
 }

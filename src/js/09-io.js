@@ -11,7 +11,7 @@ function autosave() { syncDesigns(); idbPut('project', { p: S.p, si: S.si }); }
 async function loadAutosave() {
   const d = await idbGet('project'); if (!d || !d.p || !d.p.scenes) return false;
   S.p = d.p; S.si = clamp(d.si || 0, 0, S.p.scenes.length - 1);
-  const ids = new Set(); S.p.scenes.forEach(s => { s.objs.forEach(o => o.asset && ids.add(o.asset)); if (s.bg.asset) ids.add(s.bg.asset); s.clips.forEach(c => c.asset && ids.add(c.asset)); }); if (S.p.music.asset) ids.add(S.p.music.asset); if (S.p.wm && S.p.wm.asset) ids.add(S.p.wm.asset);
+  const ids = new Set(); S.p.scenes.forEach(s => { s.objs.forEach(o => { if (o.asset) ids.add(o.asset); if (o.frames) o.frames.forEach(f => ids.add(f)); }); if (s.bg.asset) ids.add(s.bg.asset); s.clips.forEach(c => c.asset && ids.add(c.asset)); }); if (S.p.music.asset) ids.add(S.p.music.asset); if (S.p.wm && S.p.wm.asset) ids.add(S.p.wm.asset);
   for (const id of ids) { const r = await idbGet('asset:' + id); if (r && r.blob) await addAsset(r.kind, r.blob, r.name, id); }
   return true;
 }
@@ -51,7 +51,7 @@ $('#fileProject').addEventListener('change', e => { const f = e.target.files[0];
 async function idbDel(k) { try { const d = await idb(); await new Promise((res, rej) => { const t = d.transaction('kv', 'readwrite'); t.objectStore('kv').delete(k); t.oncomplete = res; t.onerror = () => rej(t.error); }); } catch (e) { /* storage unavailable */ } }
 async function idbKeys() { try { const d = await idb(); return await new Promise((res, rej) => { const q = d.transaction('kv').objectStore('kv').getAllKeys(); q.onsuccess = () => res(q.result || []); q.onerror = () => rej(q.error); }); } catch (e) { return []; } }
 function assetIdsOf(p) {
-  const ids = new Set(); p.scenes.forEach(s => { s.objs.forEach(o => o.asset && ids.add(o.asset)); if (s.bg && s.bg.asset) ids.add(s.bg.asset); s.clips.forEach(c => c.asset && ids.add(c.asset)); }); if (p.music && p.music.asset) ids.add(p.music.asset); return ids;
+  const ids = new Set(); p.scenes.forEach(s => { s.objs.forEach(o => { if (o.asset) ids.add(o.asset); if (o.frames) o.frames.forEach(f => ids.add(f)); }); if (s.bg && s.bg.asset) ids.add(s.bg.asset); s.clips.forEach(c => c.asset && ids.add(c.asset)); }); if (p.music && p.music.asset) ids.add(p.music.asset); return ids;
 }
 function projThumb(p) {
   try {

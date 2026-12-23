@@ -129,6 +129,12 @@ function objHTML(o) {
     <div class="field" style="margin-top:6px"><label for="tsize">Size</label><input type="number" id="tsize" data-tx="size" min="16" max="260" step="4" value="${t.size}"></div>
     <div class="row"><input type="color" data-tx="color" value="${t.color}" aria-label="Text colour"><label class="row hint" style="gap:5px"><input type="checkbox" data-tx="bold" ${t.bold ? 'checked' : ''}> bold</label><label class="row hint" style="gap:5px"><input type="checkbox" data-tx="outline" ${t.outline ? 'checked' : ''}> outline</label></div></div>`;
   }
+  if (o.kind === 'image' && o.frames && o.frames.length > 1) {
+    h += `<div class="sec"><h3>Animation (${o.frames.length} frames)</h3>
+    <div class="field"><label for="ofps">Speed (frames/s)</label><input type="number" id="ofps" data-fr="fps" min="1" max="60" step="1" value="${o.fps || 12}"></div>
+    <label class="row hint" style="gap:5px"><input type="checkbox" data-fr="loop" ${o.loop === false ? '' : 'checked'}> repeat</label>
+    <p class="hint" style="margin:6px 0 0">Plays from the start of the scene. Move and scale it like any picture.</p></div>`;
+  }
   h += `<div class="sec"><h3>Actions at playhead</h3><div class="act">${Object.entries(ACTIONS).map(([k, v]) => `<button class="btn sm" data-ac="${k}" title="${esc(v[1])}">${v[0]}</button>`).join('')}</div><div class="row" style="margin-top:7px"><button class="btn sm" data-oa="camfocus">Camera focus here</button><button class="btn sm" data-oa="copyobj">Copy object</button></div></div>`;
   if (o.kind === 'char') {
     h += `<div class="sec"><h3>Speak a line</h3>
@@ -179,6 +185,7 @@ insp.addEventListener('change', e => {
     if (d.ck === 't') k.t = clamp(snapT(v || 0), 0, sc.dur); else if (d.ck === 'z') k.z = clamp(v || 1, 1, 4); else k.m = clamp(v < 0 ? 0 : v, 0, 10);
     ks.sort((a, b) => a.t - b.t); refreshSel(); markDirty();
   }
+  else if (o && d.fr) { commit(); if (d.fr === 'fps') o.fps = clamp(+t.value || 12, 1, 60); else o.loop = t.checked; drawStage(); markDirty(); }
   else if (d.cam) { commit(); sc.cam = sc.cam || {}; let v = +t.value || 0; if (d.cam === 'fx' || d.cam === 'fy') v = clamp(v / 100, 0, 1); else if (d.cam === 'zA' || d.cam === 'zB') v = clamp(v || 1, 1, 3); sc.cam[d.cam] = v; drawStage(); markDirty(); }
   else if (d.campv !== undefined) { S.camPrev = t.checked; if (t.checked && S.sel) { S.sel = null; refreshSel(); } else drawStage(); }
   else if (o && d.k) { commit(); let v = +t.value; if (d.k === 's') v = clamp(v / 100, .1, 6); if (d.k === 'o') v = clamp(v / 100, 0, 1); setKey(o, S.t, { [d.k]: r2(v) }); refreshTL(); markDirty(); }
