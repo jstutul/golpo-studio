@@ -1059,6 +1059,10 @@ BACTS_ADD(
 (function () {
   const sin = x => Math.sin(x * Math.PI * 2);
   BACTS_ADD(
+    { id: 'stand_f', name: 'Stand, facing us (front)', grp: 'Front view', view: 'front', dur: 2, loop: true,
+      fn(t) { return { an: 6, ak: 8, fn: 6, fk: 8, y: sin(t / 2) * -1.5 }; } },
+    { id: 'stand_s', name: 'Stand, side view (left/right)', grp: 'Side view', dur: 2, loop: true,
+      fn(t) { return { an: 4, ak: 10, fn: 8, fk: 12, y: sin(t / 2) * -1.5 }; } },
     { id: 'dance_f', name: 'Dance (front)', grp: 'Front view', view: 'front', dur: 1, loop: true,
       fn(t) { const s = sin(t); return { an: 95 + s * 70, ak: 10, fn: 95 - s * 70, fk: 10, tn: 4, kn: Math.max(0, s) * 55, tf: 4, kf: Math.max(0, -s) * 55, lean: s * 5, y: -Math.abs(s) * 10 }; } },
     { id: 'jump_f', name: 'Jump for joy (front)', grp: 'Front view', view: 'front', dur: .7, loop: true,
@@ -2208,7 +2212,8 @@ function drawObject(ctx, sc, o, t) {
   ctx.save(); ctx.translate(ev.x, ev.y); ctx.rotate(ev.r * Math.PI / 180); const f = flipFactor(o, t); ctx.scale(ev.s * f, ev.s); ctx.globalAlpha = clamp(ev.o, 0, 1);
   if (o.kind === 'char') {
     const st = stateAt(o, t);
-    drawChar(ctx, o.char, { t, pt: t - st.t, pose: st.pose, expr: st.expr, mouth: mouthAt(sc, o, t), walk: ev.spd > 14 && st.pose === 'stand', dist: pathDist(o, t), sc: ev.s, run: ev.spd > 330, shape: shapeAt(sc, o, t) });
+    const mv = ev.spd > 14, pz = mv && st.pose === 'act_stand_s' ? 'stand' : st.pose;
+    drawChar(ctx, o.char, { t, pt: t - st.t, pose: pz, expr: st.expr, mouth: mouthAt(sc, o, t), walk: mv && pz === 'stand', dist: pathDist(o, t), sc: ev.s, run: ev.spd > 330, shape: shapeAt(sc, o, t) });
   } else if (o.kind === 'prop') propById(o.key).draw(ctx, t);
   else if (o.kind === 'image') {
     const a = S.assets.get(frameAsset(o, t));
@@ -2912,6 +2917,9 @@ function objHTML(o) {
   <div class="field"><label for="kease">Motion</label><select id="kease" data-f="ease">${Object.entries(EASE_NAMES).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select></div>
   <p class="hint" id="kmsg" style="margin:0"></p></div>`;
   if (o.kind === 'char') {
+    const A0 = actByPose(st.pose), vcur = A0 && (A0.view === 'front' || A0.view === 'back') ? A0.view : (facingFlip(o, S.t) ? 'left' : 'right');
+    h += `<div class="sec"><h3>View (which way it faces)</h3><div class="chips">${[['front', 'Front'], ['back', 'Back'], ['left', 'Left'], ['right', 'Right']].map(([k, v]) => `<button class="chip ${vcur === k ? 'on' : ''}" data-vw="${k}" aria-pressed="${vcur === k}">${v}</button>`).join('')}</div>
+    <p class="hint" style="margin:6px 0 0">Front and Back change the pose from the playhead on, so it can turn around later. Left and Right show the side of the body and turn the whole character. While it walks, it still shows the walking side view.</p></div>`;
     h += `<div class="sec"><h3>Face from here on</h3><div class="chips">${Object.entries(EXPRS).map(([k, v]) => `<button class="chip ${st.expr === k ? 'on' : ''}" data-st="expr" data-v="${k}">${v}</button>`).join('')}</div></div>
     <div class="sec"><h3>Pose from here on</h3><div class="chips">${Object.entries(POSES).filter(([k]) => !k.startsWith('act_')).map(([k, v]) => `<button class="chip ${st.pose === k ? 'on' : ''}" data-st="pose" data-v="${k}">${v}</button>`).join('')}</div>
     <div class="row" style="margin-top:8px"><button class="btn sm" data-oa="edit">Edit look</button><label class="row hint" style="gap:5px"><input type="checkbox" data-f="autoFace" ${o.autoFace ? 'checked' : ''}> turn to face the way it walks</label></div></div>` + actionSections(o, st);
@@ -3015,6 +3023,12 @@ insp.addEventListener('click', e => {
   if (d.ac) { applyAction(d.ac); return; }
   if (d.pair && o) { applyPair(d.pair, o); return; }
   if (d.am) { if (typeof actionMaker === 'function') actionMaker(); return; }
+  if (d.vw && o) {
+    commit(); const A = actByPose(stateAt(o, S.t).pose), inFB = A && (A.view === 'front' || A.view === 'back');
+    if (d.vw === 'front' || d.vw === 'back') setState(o, S.t, { pose: d.vw === 'front' ? 'act_stand_f' : 'act_stand_b' });
+    else { if (inFB || stateAt(o, S.t).pose === 'stand') setState(o, S.t, { pose: 'act_stand_s' }); o.autoFace = false; o.flip = d.vw === 'left'; }
+    refreshSel(); drawStage(); markDirty(); return;
+  }
   if (d.st && o) { commit(); setState(o, S.t, { [d.st]: d.v }); refreshSel(); markDirty(); return; }
   if (d.ca) { clipAction(d.ca); return; }
   if (d.d) { dialogueAction(d.d); return; }

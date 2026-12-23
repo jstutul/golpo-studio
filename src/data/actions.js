@@ -123,6 +123,10 @@ BACTS_ADD(
 (function () {
   const sin = x => Math.sin(x * Math.PI * 2);
   BACTS_ADD(
+    { id: 'stand_f', name: 'Stand, facing us (front)', grp: 'Front view', view: 'front', dur: 2, loop: true,
+      fn(t) { return { an: 6, ak: 8, fn: 6, fk: 8, y: sin(t / 2) * -1.5 }; } },
+    { id: 'stand_s', name: 'Stand, side view (left/right)', grp: 'Side view', dur: 2, loop: true,
+      fn(t) { return { an: 4, ak: 10, fn: 8, fk: 12, y: sin(t / 2) * -1.5 }; } },
     { id: 'dance_f', name: 'Dance (front)', grp: 'Front view', view: 'front', dur: 1, loop: true,
       fn(t) { const s = sin(t); return { an: 95 + s * 70, ak: 10, fn: 95 - s * 70, fk: 10, tn: 4, kn: Math.max(0, s) * 55, tf: 4, kf: Math.max(0, -s) * 55, lean: s * 5, y: -Math.abs(s) * 10 }; } },
     { id: 'jump_f', name: 'Jump for joy (front)', grp: 'Front view', view: 'front', dur: .7, loop: true,
