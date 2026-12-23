@@ -28,3 +28,11 @@ button.ghost,a.ghost{background:none;border:1px solid var(--line);color:var(--fg
 .tbl th{color:var(--mute);font-weight:600}
 .acts{display:flex;gap:6px}button.sm{padding:4px 9px;font-size:.85rem}
 .st{padding:1px 9px;border-radius:99px;border:1px solid var(--line);font-size:.82rem}.st.active{color:var(--accent);border-color:var(--accent)}.st.locked{color:var(--err);border-color:var(--err)}
+
+.spin{display:inline-block;width:22px;height:22px;border:3px solid var(--line);border-top-color:var(--accent);border-radius:50%;animation:sp .8s linear infinite}
+.spin.sm{width:16px;height:16px;border-width:2px}.spin.big{width:56px;height:56px;border-width:5px}
+.loadpage{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:60px 16px;text-align:center}
+.loadpage.full{position:fixed;inset:0;background:var(--bg);z-index:5}
+.brandline{font-weight:700;font-size:1.3rem;margin:6px 0 0;animation:pulse 1.6s ease-in-out infinite}
+@keyframes sp{to{transform:rotate(360deg)}}@keyframes pulse{50%{opacity:.45}}
+@media (prefers-reduced-motion:reduce){.spin{animation-duration:2.4s}.brandline{animation:none}}
